@@ -15,7 +15,8 @@
   <style>
     :root {
       --bg: #0d1117;
-      --surface: #161b22;
+      --surface: rgba(22, 27, 34, 0.88);
+      --surface-solid: #161b22;
       --surface-hover: #1c232d;
       --border: #30363d;
       --text: #e6edf3;
@@ -24,6 +25,7 @@
       --accent-soft: rgba(56, 189, 248, 0.14);
       --green: #34d399;
       --green-soft: rgba(52, 211, 153, 0.14);
+      --purple: #a78bfa;
     }
 
     * {
@@ -39,11 +41,19 @@
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
       background-color: var(--bg);
-      background-image:
-        radial-gradient(circle at 18% 10%, rgba(56, 189, 248, 0.08), transparent 36%),
-        radial-gradient(circle at 82% 8%, rgba(52, 211, 153, 0.06), transparent 32%);
       color: var(--text);
       line-height: 1.65;
+      overflow-x: hidden;
+    }
+
+    /* Animated Background Canvas */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+      pointer-events: none;
     }
 
     /* Navigation */
@@ -51,8 +61,8 @@
       position: sticky;
       top: 0;
       z-index: 50;
-      background: rgba(13, 17, 23, 0.88);
-      backdrop-filter: blur(10px);
+      background: rgba(13, 17, 23, 0.82);
+      backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
     }
 
@@ -67,11 +77,11 @@
     }
 
     .brand {
-      font-weight: 700;
+      font-weight: 800;
       font-size: 1rem;
       color: var(--text);
       text-decoration: none;
-      letter-spacing: 0.3px;
+      letter-spacing: 0.4px;
     }
 
     .brand span {
@@ -100,13 +110,25 @@
     .wrap {
       max-width: 1040px;
       margin: 0 auto;
-      padding: 56px 20px 64px;
+      padding: 56px 20px 80px;
+    }
+
+    /* Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.55s ease, transform 0.55s ease;
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
     }
 
     /* Hero */
     header {
       text-align: center;
-      margin-bottom: 48px;
+      margin-bottom: 56px;
     }
 
     .status-pill {
@@ -128,21 +150,48 @@
       height: 8px;
       border-radius: 50%;
       background: var(--green);
-      box-shadow: 0 0 8px var(--green);
+      box-shadow: 0 0 10px var(--green);
+      animation: pulseDot 1.8s ease-in-out infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.55; }
     }
 
     h1 {
-      font-size: clamp(2.1rem, 4.5vw, 3rem);
+      font-size: clamp(2.2rem, 5vw, 3.2rem);
       font-weight: 800;
       letter-spacing: -0.02em;
       margin-bottom: 10px;
+      background: linear-gradient(90deg, #ffffff 0%, #bae6fd 50%, #34d399 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
     }
 
-    .sub {
+    .type-line {
+      min-height: 1.8rem;
       color: var(--accent);
       font-weight: 600;
-      font-size: 1.05rem;
+      font-size: 1.08rem;
       margin-bottom: 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 2px;
+      height: 1.05em;
+      background: var(--green);
+      vertical-align: -2px;
+      margin-left: 3px;
+      animation: blink 0.85s step-end infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
     }
 
     .bio {
@@ -172,13 +221,15 @@
       border: 1px solid var(--border);
       color: var(--text);
       background: var(--surface);
-      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+      backdrop-filter: blur(6px);
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
     }
 
     .btn:hover {
-      transform: translateY(-1px);
+      transform: translateY(-2px);
       border-color: var(--accent);
       background: var(--surface-hover);
+      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.16);
     }
 
     .btn.primary {
@@ -190,16 +241,18 @@
     .btn.primary:hover {
       background: #7dd3fc;
       border-color: #7dd3fc;
+      box-shadow: 0 6px 24px rgba(56, 189, 248, 0.35);
     }
 
     /* Telemetry Showcase */
     .telemetry-wrap {
       max-width: 840px;
-      margin: 0 auto 56px;
+      margin: 0 auto;
       border-radius: 12px;
       overflow: hidden;
       border: 1px solid var(--border);
       background: #090d13;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
     }
 
     .telemetry-wrap img {
@@ -210,7 +263,7 @@
 
     /* Sections */
     section {
-      margin-bottom: 64px;
+      margin-bottom: 68px;
       scroll-margin-top: 76px;
     }
 
@@ -230,7 +283,7 @@
       font-weight: 700;
     }
 
-    /* Filter Tabs */
+    /* Filter Tabs & Mode Buttons */
     .filters {
       display: flex;
       gap: 8px;
@@ -246,7 +299,7 @@
       padding: 6px 14px;
       font-size: 0.84rem;
       font-weight: 600;
-      transition: all 0.15s ease;
+      transition: all 0.16s ease;
     }
 
     .filter-btn:hover {
@@ -260,7 +313,194 @@
       border-color: var(--accent);
     }
 
-    /* Project Cards */
+    /* Interactive Lab Playground */
+    .lab-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.3);
+    }
+
+    .lab-panel {
+      display: none;
+    }
+
+    .lab-panel.active {
+      display: block;
+    }
+
+    .lab-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .lab-desc {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .hud {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      flex-wrap: wrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.88rem;
+    }
+
+    .hud-pill {
+      padding: 4px 12px;
+      border-radius: 8px;
+      background: #090d13;
+      border: 1px solid var(--border);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .hud-pill span {
+      color: var(--green);
+    }
+
+    .canvas-frame {
+      position: relative;
+      width: 100%;
+      background: #070b11;
+      border: 1px solid #1f2937;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .canvas-frame canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .game-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: rgba(7, 11, 17, 0.72);
+      backdrop-filter: blur(3px);
+      text-align: center;
+      padding: 16px;
+    }
+
+    .game-overlay.hidden {
+      display: none;
+    }
+
+    .game-overlay h3 {
+      font-size: 1.3rem;
+      color: var(--text);
+    }
+
+    .game-overlay p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      max-width: 420px;
+    }
+
+    .action-btn {
+      cursor: pointer;
+      padding: 9px 18px;
+      border-radius: 8px;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #090d13;
+      font-weight: 700;
+      font-size: 0.9rem;
+      transition: transform 0.14s ease, background 0.14s ease;
+    }
+
+    .action-btn:hover {
+      transform: translateY(-1px);
+      background: #7dd3fc;
+    }
+
+    .action-btn.secondary {
+      background: #0d1117;
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .action-btn.secondary:hover {
+      border-color: var(--accent);
+    }
+
+    .dpad {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .dpad button {
+      cursor: pointer;
+      width: 44px;
+      height: 38px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0d1117;
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .dpad button:active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    /* Oscilloscope Controls */
+    .scope-controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .ctrl-group label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .ctrl-group label strong {
+      color: var(--accent);
+    }
+
+    .ctrl-group input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .wave-btns {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    /* Project Cards with Spotlight & 3D Tilt */
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(295px, 1fr));
@@ -268,6 +508,7 @@
     }
 
     .card {
+      position: relative;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -275,12 +516,29 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      transition: transform 0.16s ease, border-color 0.16s ease;
+      overflow: hidden;
+      backdrop-filter: blur(6px);
+      transform-style: preserve-3d;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(56, 189, 248, 0.14), transparent 65%);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+    }
+
+    .card:hover::before {
+      opacity: 1;
     }
 
     .card:hover {
-      transform: translateY(-3px);
       border-color: var(--accent);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
     }
 
     .card.hidden {
@@ -360,6 +618,13 @@
       border-left: 3px solid var(--accent);
       border-radius: 10px;
       padding: 20px 22px;
+      backdrop-filter: blur(6px);
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .exp-item:hover {
+      border-left-color: var(--green);
+      transform: translateX(4px);
     }
 
     .exp-top {
@@ -412,6 +677,7 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 20px;
+      backdrop-filter: blur(6px);
     }
 
     .skill-box h3 {
@@ -433,6 +699,125 @@
       background: #0d1117;
       border: 1px solid var(--border);
       color: var(--text);
+      transition: border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+    }
+
+    .skill-pill:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    /* Floating Interactive Terminal */
+    .term-fab {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 70;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--accent);
+      background: rgba(13, 17, 23, 0.94);
+      color: var(--accent);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 700;
+      font-size: 0.88rem;
+      box-shadow: 0 8px 26px rgba(56, 189, 248, 0.25);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .term-fab:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 30px rgba(56, 189, 248, 0.4);
+    }
+
+    .term-drawer {
+      position: fixed;
+      right: 22px;
+      bottom: 76px;
+      width: min(410px, calc(100vw - 32px));
+      z-index: 70;
+      background: #0a0f16;
+      border: 1px solid var(--accent);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      display: none;
+    }
+
+    .term-drawer.open {
+      display: block;
+    }
+
+    .term-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 14px;
+      background: #161b22;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .term-close {
+      cursor: pointer;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .term-close:hover {
+      color: var(--text);
+    }
+
+    .term-out {
+      height: 210px;
+      overflow-y: auto;
+      padding: 12px 14px;
+      font-size: 0.8rem;
+      color: #d1d5db;
+      line-height: 1.5;
+    }
+
+    .term-out .cmd {
+      color: var(--green);
+    }
+
+    .term-out .info {
+      color: var(--accent);
+    }
+
+    .term-in-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      border-top: 1px solid var(--border);
+      background: #0d1117;
+    }
+
+    .term-prompt {
+      color: var(--green);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .term-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.82rem;
     }
 
     /* Footer */
@@ -462,10 +847,13 @@
   </style>
 </head>
 <body>
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+
   <nav>
     <div class="nav-inner">
       <a class="brand" href="#">AHMED<span>.MONTASER</span></a>
       <div class="nav-links">
+        <a href="#playground">Lab Playground</a>
         <a href="#projects">Projects</a>
         <a href="#experience">Experience</a>
         <a href="#skills">Skills</a>
@@ -475,13 +863,15 @@
   </nav>
 
   <div class="wrap">
-    <header>
+    <header class="reveal visible">
       <div class="status-pill">
         <span class="status-dot"></span>
         Junior Electrical Engineer @ A2TECH &bull; B.Eng. EE @ UTM
       </div>
       <h1>Ahmed Montaser</h1>
-      <div class="sub">Electrical Engineering &bull; Embedded Systems &amp; Robotics &bull; AI Integration</div>
+      <div class="type-line">
+        <span id="typewriter">Electrical Engineering &bull; Robotics &bull; AI Integration</span><span class="cursor"></span>
+      </div>
       <p class="bio">
         Building mobile robotics hardware, custom KiCad PCBs, embedded firmware (ESP32, STM32, ROS 2),
         and reliable AI/MCP integrations in Johor Bahru, Malaysia.
@@ -502,8 +892,82 @@
       </div>
     </header>
 
+    <!-- INTERACTIVE LAB PLAYGROUND -->
+    <section id="playground" class="reveal">
+      <div class="section-head">
+        <h2>Interactive Lab Playground</h2>
+        <div class="filters" role="tablist" aria-label="Lab Playground Modes">
+          <button class="filter-btn active" data-lab="game" type="button">A2Bot Circuit Game</button>
+          <button class="filter-btn" data-lab="scope" type="button">Live Oscilloscope</button>
+        </div>
+      </div>
+
+      <div class="lab-box">
+        <!-- GAME PANEL -->
+        <div class="lab-panel active" id="panel-game">
+          <div class="lab-top">
+            <p class="lab-desc">Collect glowing sensor packets to extend your PCB trace. Use <strong>Arrow Keys / WASD</strong> or the buttons below.</p>
+            <div class="hud">
+              <div class="hud-pill">SCORE: <span id="game-score">0</span></div>
+              <div class="hud-pill">BEST: <span id="game-best">0</span></div>
+            </div>
+          </div>
+
+          <div class="canvas-frame">
+            <canvas id="game-canvas" width="600" height="325"></canvas>
+            <div class="game-overlay" id="game-overlay">
+              <h3 id="game-title">A2Bot Circuit Runner</h3>
+              <p id="game-subtitle">Navigate the PCB grid, collect sensor packets (+10), and avoid short-circuiting into walls or your own trace.</p>
+              <button class="action-btn" id="game-start-btn" type="button">Start Run</button>
+            </div>
+          </div>
+
+          <div class="dpad" aria-label="Game controls">
+            <button type="button" data-dir="left" aria-label="Left">&larr;</button>
+            <button type="button" data-dir="up" aria-label="Up">&uarr;</button>
+            <button type="button" data-dir="down" aria-label="Down">&darr;</button>
+            <button type="button" data-dir="right" aria-label="Right">&rarr;</button>
+          </div>
+        </div>
+
+        <!-- OSCILLOSCOPE PANEL -->
+        <div class="lab-panel" id="panel-scope">
+          <div class="lab-top">
+            <p class="lab-desc">Real-time signal generator rendered on HTML5 Canvas. Adjust waveform, frequency, amplitude, and PWM duty cycle.</p>
+            <button class="action-btn secondary" id="scope-pause-btn" type="button">Freeze Trigger</button>
+          </div>
+
+          <div class="canvas-frame">
+            <canvas id="scope-canvas" width="840" height="240"></canvas>
+          </div>
+
+          <div class="wave-btns">
+            <button class="filter-btn active" data-wave="sine" type="button">Sine Wave</button>
+            <button class="filter-btn" data-wave="pwm" type="button">PWM Square</button>
+            <button class="filter-btn" data-wave="triangle" type="button">Triangle</button>
+            <button class="filter-btn" data-wave="sensor" type="button">OTDR / Noisy Signal</button>
+          </div>
+
+          <div class="scope-controls">
+            <div class="ctrl-group">
+              <label for="freq-slider">FREQUENCY <strong id="freq-val">2.0 kHz</strong></label>
+              <input id="freq-slider" type="range" min="1" max="10" step="0.5" value="2" />
+            </div>
+            <div class="ctrl-group">
+              <label for="amp-slider">AMPLITUDE <strong id="amp-val">3.3 Vpp</strong></label>
+              <input id="amp-slider" type="range" min="1" max="5" step="0.1" value="3.3" />
+            </div>
+            <div class="ctrl-group">
+              <label for="duty-slider">PWM DUTY <strong id="duty-val">40%</strong></label>
+              <input id="duty-slider" type="range" min="10" max="90" step="5" value="40" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- PROJECTS -->
-    <section id="projects">
+    <section id="projects" class="reveal">
       <div class="section-head">
         <h2>Featured Projects</h2>
         <div class="filters" role="tablist" aria-label="Filter projects">
@@ -639,7 +1103,7 @@
     </section>
 
     <!-- EXPERIENCE -->
-    <section id="experience">
+    <section id="experience" class="reveal">
       <div class="section-head">
         <h2>Experience &amp; Education</h2>
       </div>
@@ -698,7 +1162,7 @@
     </section>
 
     <!-- SKILLS -->
-    <section id="skills">
+    <section id="skills" class="reveal">
       <div class="section-head">
         <h2>Technical Skills</h2>
       </div>
@@ -760,21 +1224,572 @@
     </footer>
   </div>
 
+  <!-- FLOATING INTERACTIVE TERMINAL -->
+  <button class="term-fab" id="term-toggle" type="button">&gt;_ Terminal</button>
+  <div class="term-drawer" id="term-drawer" aria-label="Interactive portfolio terminal">
+    <div class="term-head">
+      <span>ahmed@utm-lab:~</span>
+      <button class="term-close" id="term-close" type="button" aria-label="Close terminal">&times;</button>
+    </div>
+    <div class="term-out" id="term-out">
+      <div class="info">Welcome to Ahmed's Lab Shell. Type 'help' to see commands.</div>
+    </div>
+    <div class="term-in-row">
+      <span class="term-prompt">$</span>
+      <input class="term-input" id="term-input" type="text" placeholder="help, whoami, stack, play, party..." autocomplete="off" />
+    </div>
+  </div>
+
   <script>
-    const buttons = document.querySelectorAll('.filter-btn');
-    const cards = document.querySelectorAll('#project-grid .card');
+    /* 1. INTERACTIVE CIRCUIT/NEURAL BACKGROUND + CLICK PULSE */
+    const bgCanvas = document.getElementById('bg-canvas');
+    const bgCtx = bgCanvas.getContext('2d');
+    let bgW = 0, bgH = 0;
+    const nodes = [];
+    const ripples = [];
+    const sparks = [];
+    const mouse = { x: -9999, y: -9999 };
 
-    buttons.forEach((btn) => {
+    function resizeBg() {
+      bgW = bgCanvas.width = window.innerWidth;
+      bgH = bgCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeBg);
+    resizeBg();
+
+    for (let i = 0; i < 55; i++) {
+      nodes.push({
+        x: Math.random() * bgW,
+        y: Math.random() * bgH,
+        vx: (Math.random() - 0.5) * 0.45,
+        vy: (Math.random() - 0.5) * 0.45,
+        r: Math.random() * 1.8 + 1.2,
+        color: i % 3 === 0 ? '#34d399' : '#38bdf8'
+      });
+    }
+
+    window.addEventListener('mousemove', (e) => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+    });
+
+    window.addEventListener('click', (e) => {
+      ripples.push({ x: e.clientX, y: e.clientY, r: 4, alpha: 0.7 });
+    });
+
+    function triggerPartyBurst() {
+      for (let i = 0; i < 70; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 2 + Math.random() * 5;
+        sparks.push({
+          x: bgW / 2,
+          y: bgH / 2,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 1,
+          color: ['#38bdf8', '#34d399', '#a78bfa', '#facc15'][i % 4]
+        });
+      }
+    }
+
+    function animateBg() {
+      bgCtx.clearRect(0, 0, bgW, bgH);
+
+      for (let i = 0; i < nodes.length; i++) {
+        const n = nodes[i];
+        n.x += n.vx;
+        n.y += n.vy;
+        if (n.x < 0 || n.x > bgW) n.vx *= -1;
+        if (n.y < 0 || n.y > bgH) n.vy *= -1;
+
+        bgCtx.beginPath();
+        bgCtx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+        bgCtx.fillStyle = n.color;
+        bgCtx.globalAlpha = 0.55;
+        bgCtx.fill();
+
+        for (let j = i + 1; j < nodes.length; j++) {
+          const m = nodes[j];
+          const d = Math.hypot(n.x - m.x, n.y - m.y);
+          if (d < 135) {
+            bgCtx.beginPath();
+            bgCtx.moveTo(n.x, n.y);
+            bgCtx.lineTo(m.x, m.y);
+            bgCtx.strokeStyle = '#38bdf8';
+            bgCtx.globalAlpha = (1 - d / 135) * 0.14;
+            bgCtx.lineWidth = 1;
+            bgCtx.stroke();
+          }
+        }
+
+        const dm = Math.hypot(n.x - mouse.x, n.y - mouse.y);
+        if (dm < 170) {
+          bgCtx.beginPath();
+          bgCtx.moveTo(n.x, n.y);
+          bgCtx.lineTo(mouse.x, mouse.y);
+          bgCtx.strokeStyle = '#34d399';
+          bgCtx.globalAlpha = (1 - dm / 170) * 0.35;
+          bgCtx.lineWidth = 1.1;
+          bgCtx.stroke();
+        }
+      }
+
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const rp = ripples[i];
+        rp.r += 3.2;
+        rp.alpha -= 0.022;
+        if (rp.alpha <= 0) {
+          ripples.splice(i, 1);
+          continue;
+        }
+        bgCtx.beginPath();
+        bgCtx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+        bgCtx.strokeStyle = '#38bdf8';
+        bgCtx.globalAlpha = rp.alpha * 0.45;
+        bgCtx.lineWidth = 1.5;
+        bgCtx.stroke();
+      }
+
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const sp = sparks[i];
+        sp.x += sp.vx;
+        sp.y += sp.vy;
+        sp.vy += 0.06;
+        sp.life -= 0.016;
+        if (sp.life <= 0) {
+          sparks.splice(i, 1);
+          continue;
+        }
+        bgCtx.beginPath();
+        bgCtx.arc(sp.x, sp.y, 2.5, 0, Math.PI * 2);
+        bgCtx.fillStyle = sp.color;
+        bgCtx.globalAlpha = sp.life;
+        bgCtx.fill();
+      }
+
+      bgCtx.globalAlpha = 1;
+      requestAnimationFrame(animateBg);
+    }
+    animateBg();
+
+    /* 2. TYPEWRITER HERO SUBTITLE */
+    const roles = [
+      'Electrical Engineering @ UTM',
+      'Junior Electrical Engineer @ A2TECH',
+      'Robotics Hardware (ROS 2) & Custom KiCad PCBs',
+      'Reliable AI, FastAPI & MCP Integrations'
+    ];
+    const twEl = document.getElementById('typewriter');
+    let rIdx = 0, cIdx = roles[0].length, deleting = true;
+
+    function tickType() {
+      const target = roles[rIdx];
+      if (!deleting) {
+        cIdx++;
+        twEl.textContent = target.slice(0, cIdx);
+        if (cIdx === target.length) {
+          deleting = true;
+          setTimeout(tickType, 1800);
+          return;
+        }
+        setTimeout(tickType, 48);
+      } else {
+        cIdx--;
+        twEl.textContent = target.slice(0, cIdx);
+        if (cIdx === 0) {
+          deleting = false;
+          rIdx = (rIdx + 1) % roles.length;
+          setTimeout(tickType, 320);
+          return;
+        }
+        setTimeout(tickType, 26);
+      }
+    }
+    setTimeout(tickType, 1600);
+
+    /* 3. SCROLL REVEAL & 3D CARD SPOTLIGHT */
+    const reveals = document.querySelectorAll('.reveal');
+    if ('IntersectionObserver' in window) {
+      const obs = new IntersectionObserver((entries) => {
+        entries.forEach((en) => {
+          if (en.isIntersecting) {
+            en.target.classList.add('visible');
+            obs.unobserve(en.target);
+          }
+        });
+      }, { threshold: 0.1 });
+      reveals.forEach((el) => obs.observe(el));
+    } else {
+      reveals.forEach((el) => el.classList.add('visible'));
+    }
+
+    document.querySelectorAll('.card').forEach((card) => {
+      card.addEventListener('mousemove', (e) => {
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        card.style.setProperty('--mx', x + 'px');
+        card.style.setProperty('--my', y + 'px');
+        const rx = ((y / rect.height) - 0.5) * -6;
+        const ry = ((x / rect.width) - 0.5) * 6;
+        card.style.transform = `perspective(700px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-3px)`;
+      });
+      card.addEventListener('mouseleave', () => {
+        card.style.transform = '';
+      });
+    });
+
+    /* 4. PROJECT CATEGORY FILTERS */
+    const filterButtons = document.querySelectorAll('[data-filter]');
+    const projectCards = document.querySelectorAll('#project-grid .card');
+    filterButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
-        buttons.forEach((b) => b.classList.remove('active'));
+        filterButtons.forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
-
         const filter = btn.getAttribute('data-filter');
-        cards.forEach((card) => {
+        projectCards.forEach((card) => {
           const match = filter === 'all' || card.getAttribute('data-category') === filter;
           card.classList.toggle('hidden', !match);
         });
       });
+    });
+
+    /* 5. LAB PLAYGROUND TABS */
+    const labBtns = document.querySelectorAll('[data-lab]');
+    labBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        labBtns.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const mode = btn.getAttribute('data-lab');
+        document.getElementById('panel-game').classList.toggle('active', mode === 'game');
+        document.getElementById('panel-scope').classList.toggle('active', mode === 'scope');
+      });
+    });
+
+    /* 6. A2BOT CIRCUIT RUNNER MINI-GAME */
+    const gCanvas = document.getElementById('game-canvas');
+    const gCtx = gCanvas.getContext('2d');
+    const CELL = 25;
+    const COLS = gCanvas.width / CELL;
+    const ROWS = gCanvas.height / CELL;
+    const scoreEl = document.getElementById('game-score');
+    const bestEl = document.getElementById('game-best');
+    const overlayEl = document.getElementById('game-overlay');
+    const titleEl = document.getElementById('game-title');
+    const subEl = document.getElementById('game-subtitle');
+    const startBtn = document.getElementById('game-start-btn');
+
+    let snake = [];
+    let dir = { x: 1, y: 0 };
+    let nextDir = { x: 1, y: 0 };
+    let packet = { x: 14, y: 6 };
+    let score = 0;
+    let best = Number(localStorage.getItem('a2bot_best') || 0);
+    let gameRunning = false;
+    let gameTimer = null;
+    const gParticles = [];
+    bestEl.textContent = best;
+
+    function spawnPacket() {
+      let valid = false;
+      while (!valid) {
+        packet = {
+          x: Math.floor(Math.random() * COLS),
+          y: Math.floor(Math.random() * ROWS)
+        };
+        valid = !snake.some((s) => s.x === packet.x && s.y === packet.y);
+      }
+    }
+
+    function drawGameGrid() {
+      gCtx.fillStyle = '#070b11';
+      gCtx.fillRect(0, 0, gCanvas.width, gCanvas.height);
+
+      gCtx.strokeStyle = '#111b2a';
+      gCtx.lineWidth = 1;
+      for (let x = 0; x <= gCanvas.width; x += CELL) {
+        gCtx.beginPath(); gCtx.moveTo(x, 0); gCtx.lineTo(x, gCanvas.height); gCtx.stroke();
+      }
+      for (let y = 0; y <= gCanvas.height; y += CELL) {
+        gCtx.beginPath(); gCtx.moveTo(0, y); gCtx.lineTo(gCanvas.width, y); gCtx.stroke();
+      }
+
+      // Draw Sensor Packet
+      const px = packet.x * CELL + CELL / 2;
+      const py = packet.y * CELL + CELL / 2;
+      gCtx.save();
+      gCtx.shadowBlur = 14;
+      gCtx.shadowColor = '#34d399';
+      gCtx.fillStyle = '#34d399';
+      gCtx.beginPath();
+      gCtx.arc(px, py, 7, 0, Math.PI * 2);
+      gCtx.fill();
+      gCtx.restore();
+
+      // Draw PCB Trace & Rover Head
+      snake.forEach((seg, idx) => {
+        const isHead = idx === 0;
+        gCtx.save();
+        gCtx.shadowBlur = isHead ? 14 : 6;
+        gCtx.shadowColor = '#38bdf8';
+        gCtx.fillStyle = isHead ? '#38bdf8' : 'rgba(56, 189, 248, 0.55)';
+        gCtx.fillRect(seg.x * CELL + 3, seg.y * CELL + 3, CELL - 6, CELL - 6);
+        gCtx.restore();
+      });
+
+      // Draw Pickup Sparks
+      for (let i = gParticles.length - 1; i >= 0; i--) {
+        const p = gParticles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= 0.07;
+        if (p.life <= 0) {
+          gParticles.splice(i, 1);
+          continue;
+        }
+        gCtx.fillStyle = `rgba(52, 211, 153, ${p.life})`;
+        gCtx.fillRect(p.x, p.y, 4, 4);
+      }
+    }
+
+    function stepGame() {
+      dir = nextDir;
+      const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+
+      if (
+        head.x < 0 || head.x >= COLS ||
+        head.y < 0 || head.y >= ROWS ||
+        snake.some((s) => s.x === head.x && s.y === head.y)
+      ) {
+        gameRunning = false;
+        clearInterval(gameTimer);
+        titleEl.textContent = 'Short Circuit! Run Ended';
+        subEl.textContent = `Final Score: ${score} pts — Best: ${best} pts. Ready for another run?`;
+        startBtn.textContent = 'Play Again';
+        overlayEl.classList.remove('hidden');
+        return;
+      }
+
+      snake.unshift(head);
+      if (head.x === packet.x && head.y === packet.y) {
+        score += 10;
+        scoreEl.textContent = score;
+        if (score > best) {
+          best = score;
+          bestEl.textContent = best;
+          localStorage.setItem('a2bot_best', String(best));
+        }
+        for (let i = 0; i < 12; i++) {
+          gParticles.push({
+            x: packet.x * CELL + CELL / 2,
+            y: packet.y * CELL + CELL / 2,
+            vx: (Math.random() - 0.5) * 6,
+            vy: (Math.random() - 0.5) * 6,
+            life: 1
+          });
+        }
+        spawnPacket();
+      } else {
+        snake.pop();
+      }
+
+      drawGameGrid();
+    }
+
+    function startGame() {
+      snake = [{ x: 6, y: 6 }, { x: 5, y: 6 }, { x: 4, y: 6 }];
+      dir = { x: 1, y: 0 };
+      nextDir = { x: 1, y: 0 };
+      score = 0;
+      scoreEl.textContent = '0';
+      spawnPacket();
+      overlayEl.classList.add('hidden');
+      gameRunning = true;
+      clearInterval(gameTimer);
+      drawGameGrid();
+      gameTimer = setInterval(stepGame, 115);
+    }
+
+    startBtn.addEventListener('click', startGame);
+
+    function setDirection(name) {
+      if (!gameRunning) return;
+      if (name === 'up' && dir.y !== 1) nextDir = { x: 0, y: -1 };
+      if (name === 'down' && dir.y !== -1) nextDir = { x: 0, y: 1 };
+      if (name === 'left' && dir.x !== 1) nextDir = { x: -1, y: 0 };
+      if (name === 'right' && dir.x !== -1) nextDir = { x: 1, y: 0 };
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (!gameRunning || document.activeElement === document.getElementById('term-input')) return;
+      const map = {
+        ArrowUp: 'up', w: 'up', W: 'up',
+        ArrowDown: 'down', s: 'down', S: 'down',
+        ArrowLeft: 'left', a: 'left', A: 'left',
+        ArrowRight: 'right', d: 'right', D: 'right'
+      };
+      if (map[e.key]) {
+        e.preventDefault();
+        setDirection(map[e.key]);
+      }
+    });
+
+    document.querySelectorAll('[data-dir]').forEach((b) => {
+      b.addEventListener('click', () => setDirection(b.getAttribute('data-dir')));
+    });
+
+    // Initial idle render of board
+    snake = [{ x: 6, y: 6 }, { x: 5, y: 6 }, { x: 4, y: 6 }];
+    drawGameGrid();
+
+    /* 7. LIVE INTERACTIVE OSCILLOSCOPE */
+    const sCanvas = document.getElementById('scope-canvas');
+    const sCtx = sCanvas.getContext('2d');
+    let waveType = 'sine';
+    let scopePaused = false;
+    let phase = 0;
+
+    const freqSlider = document.getElementById('freq-slider');
+    const ampSlider = document.getElementById('amp-slider');
+    const dutySlider = document.getElementById('duty-slider');
+    const freqVal = document.getElementById('freq-val');
+    const ampVal = document.getElementById('amp-val');
+    const dutyVal = document.getElementById('duty-val');
+    const pauseBtn = document.getElementById('scope-pause-btn');
+
+    document.querySelectorAll('[data-wave]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-wave]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        waveType = btn.getAttribute('data-wave');
+      });
+    });
+
+    pauseBtn.addEventListener('click', () => {
+      scopePaused = !scopePaused;
+      pauseBtn.textContent = scopePaused ? 'Resume Trigger' : 'Freeze Trigger';
+    });
+
+    function drawScope() {
+      const w = sCanvas.width;
+      const h = sCanvas.height;
+      const freq = parseFloat(freqSlider.value);
+      const amp = parseFloat(ampSlider.value);
+      const duty = parseFloat(dutySlider.value) / 100;
+
+      freqVal.textContent = freq.toFixed(1) + ' kHz';
+      ampVal.textContent = amp.toFixed(1) + ' Vpp';
+      dutyVal.textContent = Math.round(duty * 100) + '%';
+
+      sCtx.fillStyle = '#070b11';
+      sCtx.fillRect(0, 0, w, h);
+
+      // Reticle grid
+      sCtx.strokeStyle = '#132033';
+      sCtx.lineWidth = 1;
+      for (let x = 0; x <= w; x += 60) {
+        sCtx.beginPath(); sCtx.moveTo(x, 0); sCtx.lineTo(x, h); sCtx.stroke();
+      }
+      for (let y = 0; y <= h; y += 40) {
+        sCtx.beginPath(); sCtx.moveTo(0, y); sCtx.lineTo(w, y); sCtx.stroke();
+      }
+      sCtx.strokeStyle = '#1e324a';
+      sCtx.beginPath(); sCtx.moveTo(0, h / 2); sCtx.lineTo(w, h / 2); sCtx.stroke();
+
+      // Waveform
+      const scaleY = (amp / 5) * (h * 0.38);
+      sCtx.save();
+      sCtx.beginPath();
+      sCtx.lineWidth = 2.4;
+      sCtx.strokeStyle = waveType === 'pwm' ? '#34d399' : '#38bdf8';
+      sCtx.shadowBlur = 12;
+      sCtx.shadowColor = sCtx.strokeStyle;
+
+      for (let x = 0; x <= w; x += 2) {
+        const t = (x / w) * freq * Math.PI * 2 + phase;
+        let yNorm = 0;
+        if (waveType === 'sine') {
+          yNorm = Math.sin(t);
+        } else if (waveType === 'pwm') {
+          const frac = ((t / (Math.PI * 2)) % 1 + 1) % 1;
+          yNorm = frac < duty ? 1 : -1;
+        } else if (waveType === 'triangle') {
+          const frac = ((t / (Math.PI * 2)) % 1 + 1) % 1;
+          yNorm = 1 - 4 * Math.abs(frac - 0.5);
+        } else {
+          // OTDR reflection spike + optical backscatter noise
+          const frac = ((t / (Math.PI * 2)) % 1 + 1) % 1;
+          const spike = Math.exp(-Math.pow((frac - 0.35) * 18, 2)) * 1.15;
+          yNorm = (0.5 - frac * 0.7) + spike + (Math.sin(x * 0.9 + phase * 4) * 0.08);
+        }
+        const y = h / 2 - yNorm * scaleY;
+        if (x === 0) sCtx.moveTo(x, y);
+        else sCtx.lineTo(x, y);
+      }
+      sCtx.stroke();
+      sCtx.restore();
+
+      if (!scopePaused) phase += 0.055;
+      requestAnimationFrame(drawScope);
+    }
+    drawScope();
+
+    /* 8. FLOATING INTERACTIVE TERMINAL */
+    const termDrawer = document.getElementById('term-drawer');
+    const termToggle = document.getElementById('term-toggle');
+    const termClose = document.getElementById('term-close');
+    const termOut = document.getElementById('term-out');
+    const termInput = document.getElementById('term-input');
+
+    termToggle.addEventListener('click', () => {
+      termDrawer.classList.toggle('open');
+      if (termDrawer.classList.contains('open')) termInput.focus();
+    });
+    termClose.addEventListener('click', () => termDrawer.classList.remove('open'));
+
+    function appendLine(text, cls = '') {
+      const div = document.createElement('div');
+      if (cls) div.className = cls;
+      div.textContent = text;
+      termOut.appendChild(div);
+      termOut.scrollTop = termOut.scrollHeight;
+    }
+
+    termInput.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      const raw = termInput.value.trim();
+      const cmd = raw.toLowerCase();
+      termInput.value = '';
+      if (!cmd) return;
+
+      appendLine('$ ' + raw, 'cmd');
+      if (cmd === 'help') {
+        appendLine('Commands: whoami | stack | projects | play | scope | party | clear', 'info');
+      } else if (cmd === 'whoami') {
+        appendLine('Ahmed Montaser — Junior EE @ A2TECH & 4th-Yr EE @ UTM (Johor Bahru).');
+      } else if (cmd === 'stack') {
+        appendLine('Hardware: KiCad, ESP32-S3, STM32, ROS 2, SolidWorks, OTDR.');
+        appendLine('AI/APIs: Python, FastAPI, MCP SDK v2, Google Gemini, SQLite, n8n.');
+      } else if (cmd === 'projects') {
+        appendLine('Jumping to Featured Projects...', 'info');
+        document.getElementById('projects').scrollIntoView({ behavior: 'smooth' });
+      } else if (cmd === 'play') {
+        appendLine('Launching A2Bot Circuit Runner!', 'info');
+        document.querySelector('[data-lab="game"]').click();
+        document.getElementById('playground').scrollIntoView({ behavior: 'smooth' });
+        startGame();
+      } else if (cmd === 'scope') {
+        appendLine('Opening Live Oscilloscope...', 'info');
+        document.querySelector('[data-lab="scope"]').click();
+        document.getElementById('playground').scrollIntoView({ behavior: 'smooth' });
+      } else if (cmd === 'party') {
+        appendLine('System overclocked! Deploying neon sparks...', 'info');
+        triggerPartyBurst();
+      } else if (cmd === 'clear') {
+        termOut.innerHTML = '';
+      } else {
+        appendLine(`Command not found: ${raw}. Type 'help'.`);
+      }
     });
   </script>
 </body>
