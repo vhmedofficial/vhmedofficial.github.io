@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ahmed Montaser | Electrical Engineering & AI Integration</title>
+  <style>
+    :root { --bg: #0d1117; --card: #161b22; --border: #30363d; --text: #e6edf3; --muted: #8b949e; --accent: #38bdf8; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 48px 20px; }
+    header { text-align: center; margin-bottom: 48px; }
+    h1 { font-size: 2.4rem; margin-bottom: 8px; }
+    .sub { color: var(--accent); font-weight: 600; margin-bottom: 14px; }
+    .bio { color: var(--muted); max-width: 680px; margin: 0 auto 24px; }
+    .btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .btn { padding: 10px 18px; border-radius: 8px; text-decoration: none; font-weight: 600; border: 1px solid var(--border); color: var(--text); background: var(--card); }
+    .btn.primary { background: var(--accent); color: #090d13; border-color: var(--accent); }
+    h2 { font-size: 1.35rem; margin: 36px 0 16px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; }
+    .card h3 { margin-bottom: 8px; font-size: 1.1rem; }
+    .card p { color: var(--muted); font-size: 0.92rem; margin-bottom: 14px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .tag { font-size: 0.75rem; padding: 3px 8px; border-radius: 999px; background: #1f2937; color: var(--accent); }
+    .card a { color: var(--accent); text-decoration: none; font-weight: 600; font-size: 0.9rem; }
+    footer { text-align: center; margin-top: 56px; color: var(--muted); font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Ahmed Montaser</h1>
+      <div class="sub">Electrical Engineering @ UTM &bull; Junior Electrical Engineer @ A2TECH</div>
+      <p class="bio">Building mobile robotics hardware, custom KiCad PCBs, embedded firmware (ESP32, STM32, ROS 2), and production-ready AI/MCP integrations.</p>
+      <div class="btns">
+        <a class="btn primary" href="https://github.com/vhmedofficial" target="_blank">GitHub Profile</a>
+        <a class="btn" href="mailto:ahmedmontasermohamed@graduate.utm.my">Email Me</a>
+      </div>
+    </header>
+
+    <h2>Featured Projects</h2>
+    <div class="grid">
+      <div class="card">
+        <div>
+          <h3>Reliable Read-Only MCP Server</h3>
+          <p>SQLite-backed MCP server (Python SDK v2) with driver-level read-only enforcement, Pydantic v2 validation, rate limiting, JSON logs, and CI tests.</p>
+          <div class="tags"><span class="tag">Python</span><span class="tag">MCP</span><span class="tag">SQLite</span><span class="tag">Pydantic</span></div>
+        </div>
+        <a href="https://github.com/vhmedofficial/reliable-mcp-server" target="_blank">View Repository &rarr;</a>
+      </div>
+
+      <div class="card">
+        <div>
+          <h3>AI Integration Architecture</h3>
+          <p>Zero-trust integration blueprint and Mermaid diagram covering SSO, least-privilege scopes, DLP redaction, and audit logs across 5 business tools.</p>
+          <div class="tags"><span class="tag">Architecture</span><span class="tag">Zero-Trust</span><span class="tag">Mermaid</span><span class="tag">DLP</span></div>
+        </div>
+        <a href="https://github.com/vhmedofficial/ai-integration-architecture" target="_blank">View Repository &rarr;</a>
+      </div>
+
+      <div class="card">
+        <div>
+          <h3>AI Business Data Assistant</h3>
+          <p>5-endpoint FastAPI product catalog wrapped with Google Gemini function calling for live pricing, inventory checks, and multi-item totals.</p>
+          <div class="tags"><span class="tag">FastAPI</span><span class="tag">Gemini</span><span class="tag">REST API</span></div>
+        </div>
+        <a href="https://github.com/vhmedofficial/ai-business-data-api" target="_blank">View Repository &rarr;</a>
+      </div>
+    </div>
+
+    <footer>&copy; 2026 Ahmed Montaser Mohamed Osman &bull; Johor Bahru, Malaysia</footer>
+  </div>
+</body>
+</html>
