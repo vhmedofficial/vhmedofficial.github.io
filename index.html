@@ -3,73 +3,772 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ahmed Montaser | Electrical Engineering & AI Integration</title>
+  <title>Ahmed Montaser | Electrical Engineering, Robotics &amp; AI Integration</title>
+  <meta name="description" content="Portfolio of Ahmed Montaser Mohamed Osman — Electrical Engineering undergraduate at UTM and Junior Electrical Engineer at A2TECH building robotics hardware, embedded systems, and AI/MCP integrations." />
   <style>
-    :root { --bg: #0d1117; --card: #161b22; --border: #30363d; --text: #e6edf3; --muted: #8b949e; --accent: #38bdf8; }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
-    .wrap { max-width: 960px; margin: 0 auto; padding: 48px 20px; }
-    header { text-align: center; margin-bottom: 48px; }
-    h1 { font-size: 2.4rem; margin-bottom: 8px; }
-    .sub { color: var(--accent); font-weight: 600; margin-bottom: 14px; }
-    .bio { color: var(--muted); max-width: 680px; margin: 0 auto 24px; }
-    .btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
-    .btn { padding: 10px 18px; border-radius: 8px; text-decoration: none; font-weight: 600; border: 1px solid var(--border); color: var(--text); background: var(--card); }
-    .btn.primary { background: var(--accent); color: #090d13; border-color: var(--accent); }
-    h2 { font-size: 1.35rem; margin: 36px 0 16px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 16px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; }
-    .card h3 { margin-bottom: 8px; font-size: 1.1rem; }
-    .card p { color: var(--muted); font-size: 0.92rem; margin-bottom: 14px; }
-    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-    .tag { font-size: 0.75rem; padding: 3px 8px; border-radius: 999px; background: #1f2937; color: var(--accent); }
-    .card a { color: var(--accent); text-decoration: none; font-weight: 600; font-size: 0.9rem; }
-    footer { text-align: center; margin-top: 56px; color: var(--muted); font-size: 0.85rem; }
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface-hover: #1c232d;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #9ca3af;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 18% 10%, rgba(56, 189, 248, 0.08), transparent 36%),
+        radial-gradient(circle at 82% 8%, rgba(52, 211, 153, 0.06), transparent 32%);
+      color: var(--text);
+      line-height: 1.65;
+    }
+
+    /* Navigation */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(13, 17, 23, 0.88);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .brand {
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--text);
+      text-decoration: none;
+      letter-spacing: 0.3px;
+    }
+
+    .brand span {
+      color: var(--accent);
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: color 0.15s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--accent);
+    }
+
+    /* Layout Container */
+    .wrap {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 56px 20px 64px;
+    }
+
+    /* Hero */
+    header {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--green);
+      background: var(--green-soft);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      padding: 5px 14px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+    }
+
+    h1 {
+      font-size: clamp(2.1rem, 4.5vw, 3rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+
+    .sub {
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 1.05rem;
+      margin-bottom: 14px;
+    }
+
+    .bio {
+      color: var(--muted);
+      max-width: 720px;
+      margin: 0 auto 28px;
+      font-size: 1rem;
+    }
+
+    .btns {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 36px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.92rem;
+      border: 1px solid var(--border);
+      color: var(--text);
+      background: var(--surface);
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      border-color: var(--accent);
+      background: var(--surface-hover);
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      color: #090d13;
+      border-color: var(--accent);
+    }
+
+    .btn.primary:hover {
+      background: #7dd3fc;
+      border-color: #7dd3fc;
+    }
+
+    /* Telemetry Showcase */
+    .telemetry-wrap {
+      max-width: 840px;
+      margin: 0 auto 56px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #090d13;
+    }
+
+    .telemetry-wrap img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    /* Sections */
+    section {
+      margin-bottom: 64px;
+      scroll-margin-top: 76px;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 24px;
+    }
+
+    h2 {
+      font-size: 1.45rem;
+      font-weight: 700;
+    }
+
+    /* Filter Tabs */
+    .filters {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      cursor: pointer;
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+
+    .filter-btn:hover {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    .filter-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* Project Cards */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(295px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+    }
+
+    .card.hidden {
+      display: none;
+    }
+
+    .card-kicker {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 8px;
+      color: var(--accent);
+    }
+
+    .card-kicker.hw {
+      color: var(--green);
+    }
+
+    .card h3 {
+      font-size: 1.12rem;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
+    .card p {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-bottom: 16px;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .tag {
+      font-size: 0.75rem;
+      font-weight: 500;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #1f2937;
+      color: #bae6fd;
+      border: 1px solid #2d3748;
+    }
+
+    .card-link {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .card-link:hover {
+      text-decoration: underline;
+    }
+
+    .card-note {
+      color: var(--muted);
+      font-size: 0.84rem;
+      font-weight: 500;
+    }
+
+    /* Experience Timeline */
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .exp-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 10px;
+      padding: 20px 22px;
+    }
+
+    .exp-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .exp-role {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .exp-date {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .exp-org {
+      font-size: 0.92rem;
+      color: var(--green);
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .exp-list {
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .exp-list li {
+      margin-bottom: 6px;
+    }
+
+    /* Skills Matrix */
+    .skills-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+    }
+
+    .skill-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .skill-box h3 {
+      font-size: 1rem;
+      margin-bottom: 12px;
+      color: var(--accent);
+    }
+
+    .skill-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .skill-pill {
+      font-size: 0.82rem;
+      padding: 5px 11px;
+      border-radius: 8px;
+      background: #0d1117;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    footer a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      text-decoration: underline;
+    }
+
+    @media (max-width: 600px) {
+      .nav-inner {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
   </style>
 </head>
 <body>
+  <nav>
+    <div class="nav-inner">
+      <a class="brand" href="#">AHMED<span>.MONTASER</span></a>
+      <div class="nav-links">
+        <a href="#projects">Projects</a>
+        <a href="#experience">Experience</a>
+        <a href="#skills">Skills</a>
+        <a href="#contact">Contact</a>
+      </div>
+    </div>
+  </nav>
+
   <div class="wrap">
     <header>
+      <div class="status-pill">
+        <span class="status-dot"></span>
+        Junior Electrical Engineer @ A2TECH &bull; B.Eng. EE @ UTM
+      </div>
       <h1>Ahmed Montaser</h1>
-      <div class="sub">Electrical Engineering @ UTM &bull; Junior Electrical Engineer @ A2TECH</div>
-      <p class="bio">Building mobile robotics hardware, custom KiCad PCBs, embedded firmware (ESP32, STM32, ROS 2), and production-ready AI/MCP integrations.</p>
+      <div class="sub">Electrical Engineering &bull; Embedded Systems &amp; Robotics &bull; AI Integration</div>
+      <p class="bio">
+        Building mobile robotics hardware, custom KiCad PCBs, embedded firmware (ESP32, STM32, ROS 2),
+        and reliable AI/MCP integrations in Johor Bahru, Malaysia.
+      </p>
       <div class="btns">
-        <a class="btn primary" href="https://github.com/vhmedofficial" target="_blank">GitHub Profile</a>
+        <a class="btn primary" href="https://github.com/vhmedofficial" target="_blank" rel="noopener">GitHub Profile</a>
+        <a class="btn" href="https://www.linkedin.com/in/vhmedofficial1/" target="_blank" rel="noopener">LinkedIn</a>
+        <a class="btn" href="./cv.pdf" target="_blank" rel="noopener">Download CV (PDF)</a>
         <a class="btn" href="mailto:ahmedmontasermohamed@graduate.utm.my">Email Me</a>
+      </div>
+
+      <div class="telemetry-wrap">
+        <img
+          src="https://raw.githubusercontent.com/vhmedofficial/vhmedofficial/main/telemetry.svg"
+          alt="Ahmed Montaser Live Oscilloscope &amp; System Telemetry"
+          loading="lazy"
+        />
       </div>
     </header>
 
-    <h2>Featured Projects</h2>
-    <div class="grid">
-      <div class="card">
-        <div>
-          <h3>Reliable Read-Only MCP Server</h3>
-          <p>SQLite-backed MCP server (Python SDK v2) with driver-level read-only enforcement, Pydantic v2 validation, rate limiting, JSON logs, and CI tests.</p>
-          <div class="tags"><span class="tag">Python</span><span class="tag">MCP</span><span class="tag">SQLite</span><span class="tag">Pydantic</span></div>
+    <!-- PROJECTS -->
+    <section id="projects">
+      <div class="section-head">
+        <h2>Featured Projects</h2>
+        <div class="filters" role="tablist" aria-label="Filter projects">
+          <button class="filter-btn active" data-filter="all" type="button">All (10)</button>
+          <button class="filter-btn" data-filter="hardware" type="button">Hardware &amp; Robotics (5)</button>
+          <button class="filter-btn" data-filter="ai" type="button">AI &amp; APIs (5)</button>
         </div>
-        <a href="https://github.com/vhmedofficial/reliable-mcp-server" target="_blank">View Repository &rarr;</a>
       </div>
 
-      <div class="card">
-        <div>
-          <h3>AI Integration Architecture</h3>
-          <p>Zero-trust integration blueprint and Mermaid diagram covering SSO, least-privilege scopes, DLP redaction, and audit logs across 5 business tools.</p>
-          <div class="tags"><span class="tag">Architecture</span><span class="tag">Zero-Trust</span><span class="tag">Mermaid</span><span class="tag">DLP</span></div>
-        </div>
-        <a href="https://github.com/vhmedofficial/ai-integration-architecture" target="_blank">View Repository &rarr;</a>
+      <div class="grid" id="project-grid">
+        <!-- AI & APIs -->
+        <article class="card" data-category="ai">
+          <div>
+            <span class="card-kicker">AI &amp; APIs</span>
+            <h3>Reliable Read-Only MCP Server</h3>
+            <p>Hardened SQLite-backed MCP server (Python SDK v2) with driver-level read-only enforcement (mode=ro, PRAGMA query_only=ON), Pydantic v2 validation, rate limiting, JSON logs, and GitHub Actions CI.</p>
+            <div class="tags">
+              <span class="tag">Python</span><span class="tag">MCP SDK v2</span><span class="tag">SQLite</span><span class="tag">Pydantic</span><span class="tag">CI</span>
+            </div>
+          </div>
+          <a class="card-link" href="https://github.com/vhmedofficial/reliable-mcp-server" target="_blank" rel="noopener">View Repository &rarr;</a>
+        </article>
+
+        <article class="card" data-category="ai">
+          <div>
+            <span class="card-kicker">AI &amp; APIs</span>
+            <h3>AI Integration Architecture</h3>
+            <p>Zero-trust integration blueprint and Mermaid diagrams covering OIDC/MFA SSO, least-privilege scopes, DLP/PII redaction, and append-only audit logs across 5 business tools.</p>
+            <div class="tags">
+              <span class="tag">Architecture</span><span class="tag">Zero-Trust</span><span class="tag">Mermaid</span><span class="tag">DLP</span>
+            </div>
+          </div>
+          <a class="card-link" href="https://github.com/vhmedofficial/ai-integration-architecture" target="_blank" rel="noopener">View Repository &rarr;</a>
+        </article>
+
+        <article class="card" data-category="ai">
+          <div>
+            <span class="card-kicker">AI &amp; APIs</span>
+            <h3>AI Business Data Assistant</h3>
+            <p>5-endpoint FastAPI product catalog with Swagger UI integrated with Google Gemini function calling for live pricing, inventory checks, and multi-item order calculations.</p>
+            <div class="tags">
+              <span class="tag">FastAPI</span><span class="tag">Google Gemini</span><span class="tag">Function Calling</span><span class="tag">REST API</span>
+            </div>
+          </div>
+          <a class="card-link" href="https://github.com/vhmedofficial/ai-business-data-api" target="_blank" rel="noopener">View Repository &rarr;</a>
+        </article>
+
+        <!-- Hardware & Robotics -->
+        <article class="card" data-category="hardware">
+          <div>
+            <span class="card-kicker hw">Hardware &amp; Robotics</span>
+            <h3>A2Bot Educational ROS 2 Fleet</h3>
+            <p>Architected a dual-compute mobile robot (Raspberry Pi 4 running ROS 2 Humble + Arduino Nano), 12V-to-5V power network, LiDAR/IMU/camera integration, KiCad schematics, BOM, and wiring harnesses for 15 units.</p>
+            <div class="tags">
+              <span class="tag">ROS 2</span><span class="tag">Raspberry Pi 4</span><span class="tag">Arduino Nano</span><span class="tag">KiCad</span>
+            </div>
+          </div>
+          <span class="card-note">Industrial Engineering Deliverable &bull; A2TECH</span>
+        </article>
+
+        <article class="card" data-category="hardware">
+          <div>
+            <span class="card-kicker hw">Hardware &amp; Photonics</span>
+            <h3>Optical Fiber Refractive Index Sensor (FYP)</h3>
+            <p>Final Year Project at UTM developing a Fresnel reflection-based optical fiber sensor system with an OTDR to measure high refractive index (1.46&ndash;1.8) oil-based liquids.</p>
+            <div class="tags">
+              <span class="tag">OTDR</span><span class="tag">Fiber Optics</span><span class="tag">MATLAB</span><span class="tag">Fresnel Reflection</span>
+            </div>
+          </div>
+          <span class="card-note">Final Year Project &bull; Universiti Teknologi Malaysia</span>
+        </article>
+
+        <article class="card" data-category="hardware">
+          <div>
+            <span class="card-kicker hw">Hardware &amp; Embedded</span>
+            <h3>Sky-Racer Micro-Quadcopter</h3>
+            <p>Built a micro-quadcopter with a Seeed Studio ESP32-S3 (drone), ESP32-C3 Super Mini (controller), custom KiCad PCB with 5V boost converter, trimmed 3D-printed frame (109g &rarr; 98g), and Betaflight PID tuning.</p>
+            <div class="tags">
+              <span class="tag">ESP32-S3</span><span class="tag">ESP32-C3</span><span class="tag">KiCad PCB</span><span class="tag">Betaflight</span>
+            </div>
+          </div>
+          <span class="card-note">Top Token Award &bull; Sky-Racer Workshop</span>
+        </article>
+
+        <article class="card" data-category="hardware">
+          <div>
+            <span class="card-kicker hw">Hardware &amp; PCB</span>
+            <h3>24V Magnetic Sensor Board for AMR</h3>
+            <p>Custom 24V KiCad PCB designed for industrial Autonomous Mobile Robot (AMR) magnetic line-following navigation and reliable signal interfacing.</p>
+            <div class="tags">
+              <span class="tag">KiCad</span><span class="tag">24V Industrial</span><span class="tag">AMR Navigation</span><span class="tag">PCB Design</span>
+            </div>
+          </div>
+          <span class="card-note">Custom Hardware Project</span>
+        </article>
+
+        <article class="card" data-category="hardware">
+          <div>
+            <span class="card-kicker hw">Hardware &amp; Embedded</span>
+            <h3>ROBOCON Autocar Challenge Robot</h3>
+            <p>Individual build featuring an STM32 Blue Pill, autonomous line tracking, Bluetooth (HC-06) servo-arm control, and custom zero-jumper L293D/LM324N driver circuits.</p>
+            <div class="tags">
+              <span class="tag">STM32</span><span class="tag">Embedded C</span><span class="tag">HC-06</span><span class="tag">Motor Drivers</span>
+            </div>
+          </div>
+          <span class="card-note">Individual Hardware Build &bull; UTM</span>
+        </article>
+
+        <article class="card" data-category="ai">
+          <div>
+            <span class="card-kicker">AI &amp; APIs</span>
+            <h3>Content Automation Bot</h3>
+            <p>Automated RSS-to-content workflow powered by n8n, Google Gemini, and Telegram that monitors feeds, drafts 3 social captions, and routes them for approval.</p>
+            <div class="tags">
+              <span class="tag">n8n</span><span class="tag">Google Gemini</span><span class="tag">Telegram Bot</span><span class="tag">Automation</span>
+            </div>
+          </div>
+          <a class="card-link" href="https://github.com/vhmedofficial/content-automation-bot" target="_blank" rel="noopener">View Repository &rarr;</a>
+        </article>
+
+        <article class="card" data-category="ai">
+          <div>
+            <span class="card-kicker">AI &amp; APIs</span>
+            <h3>Solar Drone Telemetry API</h3>
+            <p>Documented Postman API collection integrating Open-Meteo for real-time solar irradiance monitoring and UAV flight safety telemetry checks.</p>
+            <div class="tags">
+              <span class="tag">Postman</span><span class="tag">UAV Telemetry</span><span class="tag">Open-Meteo</span><span class="tag">REST API</span>
+            </div>
+          </div>
+          <a class="card-link" href="https://github.com/vhmedofficial/solar-drone-telemetry-api" target="_blank" rel="noopener">View Repository &rarr;</a>
+        </article>
+      </div>
+    </section>
+
+    <!-- EXPERIENCE -->
+    <section id="experience">
+      <div class="section-head">
+        <h2>Experience &amp; Education</h2>
       </div>
 
-      <div class="card">
-        <div>
-          <h3>AI Business Data Assistant</h3>
-          <p>5-endpoint FastAPI product catalog wrapped with Google Gemini function calling for live pricing, inventory checks, and multi-item totals.</p>
-          <div class="tags"><span class="tag">FastAPI</span><span class="tag">Gemini</span><span class="tag">REST API</span></div>
+      <div class="timeline">
+        <div class="exp-item">
+          <div class="exp-top">
+            <div class="exp-role">Junior Electrical Engineer (Part-Time) &rarr; Electrical Engineering Trainee</div>
+            <div class="exp-date">Jul 2026 &ndash; Present</div>
+          </div>
+          <div class="exp-org">A2TECH Sdn. Bhd. &bull; Johor Bahru, Malaysia</div>
+          <ul class="exp-list">
+            <li>Retained immediately after industrial training as part-time Junior Electrical Engineer; conducted root-cause diagnostics on commercial cleaning robots (including FS-1B under Lockout/Tagout) and delivered costed motor replacement and guard plans.</li>
+            <li>Delivered electrical design, 12V/5V power distribution, KiCad schematics, BOM, and wiring harnesses for a 15-unit A2Bot (ROS 2 Humble / Raspberry Pi 4 + Arduino Nano) educational robot fleet.</li>
+            <li>Supported on-site I-Clean mapping, assembled X3CATOR-S power box harnesses, and exhibited A2TECH robotics at URIIS 2026.</li>
+          </ul>
         </div>
-        <a href="https://github.com/vhmedofficial/ai-business-data-api" target="_blank">View Repository &rarr;</a>
-      </div>
-    </div>
 
-    <footer>&copy; 2026 Ahmed Montaser Mohamed Osman &bull; Johor Bahru, Malaysia</footer>
+        <div class="exp-item">
+          <div class="exp-top">
+            <div class="exp-role">AI Integration Intern</div>
+            <div class="exp-date">Dec 2026</div>
+          </div>
+          <div class="exp-org">NexLevr &bull; Remote</div>
+          <ul class="exp-list">
+            <li>Completed Beginner, Intermediate, and Advanced tracks, shipping 7 public GitHub repositories across REST APIs, n8n workflow automation, MCP servers, and system architecture.</li>
+            <li>Built a hardened read-only SQLite MCP server (MCP SDK v2, Pydantic v2, rate limiting, JSON logs, CI) and a FastAPI + Gemini function-calling product assistant.</li>
+            <li>Designed a 5-tool zero-trust AI integration architecture covering SSO, least-privilege scopes, DLP redaction, and append-only audit logs.</li>
+          </ul>
+        </div>
+
+        <div class="exp-item">
+          <div class="exp-top">
+            <div class="exp-role">Embedded System Trainee</div>
+            <div class="exp-date">2026</div>
+          </div>
+          <div class="exp-org">VeCAD Elite Internship &bull; Universiti Teknologi Malaysia</div>
+          <ul class="exp-list">
+            <li>Individually designed and implemented an Accumulator-Based Vending Machine on a CPLD.</li>
+            <li>Contributed to digital logic implementation for a 4-Junction Traffic Light Control System using Quartus II.</li>
+          </ul>
+        </div>
+
+        <div class="exp-item">
+          <div class="exp-top">
+            <div class="exp-role">B.Eng. in Electrical Engineering</div>
+            <div class="exp-date">Ongoing (4th Year)</div>
+          </div>
+          <div class="exp-org">Universiti Teknologi Malaysia (UTM) &bull; Skudai, Johor</div>
+          <ul class="exp-list">
+            <li>Coursework in High Voltage Technology, Power System Protection, Microprocessors, Electrical Machines, Electromagnetic Field Theory, and System Modeling &amp; Analysis.</li>
+            <li>Final Year Project: Fresnel reflection-based optical fiber sensor system (OTDR) for high refractive index oil-based liquids.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SKILLS -->
+    <section id="skills">
+      <div class="section-head">
+        <h2>Technical Skills</h2>
+      </div>
+
+      <div class="skills-grid">
+        <div class="skill-box">
+          <h3>Hardware, PCB &amp; Embedded</h3>
+          <div class="skill-pills">
+            <span class="skill-pill">KiCad</span>
+            <span class="skill-pill">ESP32-S3 / C3</span>
+            <span class="skill-pill">STM32</span>
+            <span class="skill-pill">Arduino</span>
+            <span class="skill-pill">CPLD / Quartus II</span>
+            <span class="skill-pill">LTspice</span>
+            <span class="skill-pill">Power Distribution</span>
+            <span class="skill-pill">Wire Harnesses</span>
+          </div>
+        </div>
+
+        <div class="skill-box">
+          <h3>Robotics, Simulation &amp; CAD</h3>
+          <div class="skill-pills">
+            <span class="skill-pill">ROS 2 (Humble / Jazzy)</span>
+            <span class="skill-pill">Gazebo &amp; RViz2</span>
+            <span class="skill-pill">SLAM Toolbox</span>
+            <span class="skill-pill">Raspberry Pi 4</span>
+            <span class="skill-pill">Betaflight</span>
+            <span class="skill-pill">SolidWorks</span>
+            <span class="skill-pill">CadQuery &amp; OpenSCAD</span>
+            <span class="skill-pill">3D Printing</span>
+          </div>
+        </div>
+
+        <div class="skill-box">
+          <h3>AI Integration &amp; Software</h3>
+          <div class="skill-pills">
+            <span class="skill-pill">Python</span>
+            <span class="skill-pill">FastAPI</span>
+            <span class="skill-pill">Model Context Protocol (MCP)</span>
+            <span class="skill-pill">Google Gemini API</span>
+            <span class="skill-pill">Pydantic v2</span>
+            <span class="skill-pill">SQLite</span>
+            <span class="skill-pill">Postman &amp; REST APIs</span>
+            <span class="skill-pill">n8n</span>
+            <span class="skill-pill">MATLAB</span>
+            <span class="skill-pill">C / C++</span>
+            <span class="skill-pill">Ubuntu Linux</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer id="contact">
+      <p>
+        Open to electrical engineering, robotics hardware, and AI integration collaborations &mdash;
+        <a href="mailto:ahmedmontasermohamed@graduate.utm.my">ahmedmontasermohamed@graduate.utm.my</a>
+      </p>
+      <p style="margin-top: 8px;">&copy; 2026 Ahmed Montaser Mohamed Osman &bull; Johor Bahru, Malaysia</p>
+    </footer>
   </div>
+
+  <script>
+    const buttons = document.querySelectorAll('.filter-btn');
+    const cards = document.querySelectorAll('#project-grid .card');
+
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        buttons.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        const filter = btn.getAttribute('data-filter');
+        cards.forEach((card) => {
+          const match = filter === 'all' || card.getAttribute('data-category') === filter;
+          card.classList.toggle('hidden', !match);
+        });
+      });
+    });
+  </script>
 </body>
 </html>
