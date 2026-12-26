@@ -433,17 +433,19 @@
 
     .cad-toolbar {
       display: flex;
-      gap: 10px;
+      gap: 12px;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       margin-top: 14px;
     }
 
-    .cad-btn-group {
+    .cad-btn-group,
+    .cad-links {
       display: flex;
-      gap: 8px;
+      gap: 10px;
       flex-wrap: wrap;
+      align-items: center;
     }
 
     .game-overlay {
@@ -657,6 +659,13 @@
       background: #1f2937;
       color: #bae6fd;
       border: 1px solid #2d3748;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      align-items: center;
     }
 
     .card-link {
@@ -962,7 +971,7 @@
       </p>
       <div class="btns">
         <a class="btn primary" href="https://github.com/vhmedofficial" target="_blank" rel="noopener">GitHub Profile</a>
-        <a class="btn" href="https://www.linkedin.com/in/vhmedofficial1" target="_blank" rel="noopener">LinkedIn</a>
+        <a class="btn" href="https://www.linkedin.com/in/vhmedofficial1/" target="_blank" rel="noopener">LinkedIn</a>
         <a class="btn" href="./cv.pdf" target="_blank" rel="noopener">Download CV (PDF)</a>
         <a class="btn" href="mailto:ahmedmontasermohamed@graduate.utm.my">Email Me</a>
       </div>
@@ -1069,7 +1078,10 @@
               <button class="action-btn secondary" id="cad-flip-btn" type="button">Rotate 90&deg;</button>
               <button class="action-btn secondary" id="cad-reset-btn" type="button">Reset View</button>
             </div>
-            <a class="card-link" href="./drone-chassis.STL" download>Download STL &darr;</a>
+            <div class="cad-links">
+              <a class="card-link green" href="https://github.com/vhmedofficial/sky-racer-drone" target="_blank" rel="noopener">View Firmware Repo &rarr;</a>
+              <a class="card-link" href="./drone-chassis.STL" download>Download STL &darr;</a>
+            </div>
           </div>
         </div>
       </div>
@@ -1158,7 +1170,10 @@
               <span class="tag">ESP32-S3</span><span class="tag">ESP32-C3</span><span class="tag">KiCad PCB</span><span class="tag">Betaflight</span>
             </div>
           </div>
-          <button class="card-link green" id="inspect-drone-btn" type="button">Inspect 3D Chassis &rarr;</button>
+          <div class="card-actions">
+            <button class="card-link green" id="inspect-drone-btn" type="button">Inspect 3D Chassis &rarr;</button>
+            <a class="card-link" href="https://github.com/vhmedofficial/sky-racer-drone" target="_blank" rel="noopener">View Firmware &rarr;</a>
+          </div>
         </article>
 
         <article class="card" data-category="hardware">
@@ -1968,7 +1983,6 @@
       controls.minDistance = 1.2;
       controls.maxDistance = 14;
 
-      // Studio lighting for crisp CAD edges
       scene.add(new THREE.HemisphereLight(0xdbeafe, 0x0f172a, 1.0));
       const keyLight = new THREE.DirectionalLight(0x38bdf8, 1.8);
       keyLight.position.set(5, 8, 6);
@@ -1982,7 +1996,6 @@
       fillLight.position.set(0, -5, 4);
       scene.add(fillLight);
 
-      // Build-plate style grid
       const grid = new THREE.GridHelper(6, 16, 0x38bdf8, 0x1e293b);
       grid.position.y = -0.85;
       scene.add(grid);
@@ -1994,7 +2007,6 @@
           geometry.computeVertexNormals();
           geometry.center();
 
-          // Fit any CAD export scale (mm or m) neatly into the viewport
           geometry.computeBoundingBox();
           const size = new THREE.Vector3();
           geometry.boundingBox.getSize(size);
@@ -2010,11 +2022,9 @@
 
           droneMesh = new THREE.Mesh(geometry, droneMat);
           droneMesh.scale.setScalar(scale);
-          // Default Z-up 3D-print orientation -> flat on XZ grid
           droneMesh.rotation.x = -Math.PI / 2;
           scene.add(droneMesh);
 
-          // Rest model cleanly just above grid
           const box = new THREE.Box3().setFromObject(droneMesh);
           grid.position.y = box.min.y - 0.15;
 
