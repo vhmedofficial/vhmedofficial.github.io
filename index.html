@@ -990,7 +990,7 @@
       <div class="section-head">
         <h2>Interactive Lab Playground</h2>
         <div class="filters" role="tablist" aria-label="Lab Playground Modes">
-          <button class="filter-btn active" data-lab="game" type="button">A2Bot Circuit Game</button>
+          <button class="filter-btn active" data-lab="game" type="button">Snake Circuit Game</button>
           <button class="filter-btn" data-lab="scope" type="button">Live Oscilloscope</button>
           <button class="filter-btn" data-lab="cad" type="button">3D Drone Chassis</button>
         </div>
@@ -1010,7 +1010,7 @@
           <div class="canvas-frame">
             <canvas id="game-canvas" width="600" height="325"></canvas>
             <div class="game-overlay" id="game-overlay">
-              <h3 id="game-title">A2Bot Circuit Runner</h3>
+              <h3 id="game-title">Snake Circuit Runner</h3>
               <p id="game-subtitle">Navigate the PCB grid, collect sensor packets (+10), and avoid short-circuiting into walls or your own trace.</p>
               <button class="action-btn" id="game-start-btn" type="button">Start Run</button>
             </div>
@@ -1274,7 +1274,7 @@
         <div class="exp-item">
           <div class="exp-top">
             <div class="exp-role">B.Eng. in Electrical Engineering</div>
-            <div class="exp-date">Ongoing (4th Year)</div>
+            <div class="exp-date">Expected Graduation Feb 2028</div>
           </div>
           <div class="exp-org">Universiti Teknologi Malaysia (UTM) &bull; Skudai, Johor</div>
           <ul class="exp-list">
@@ -1900,7 +1900,7 @@
         appendLine('Jumping to Featured Projects...', 'info');
         document.getElementById('projects').scrollIntoView({ behavior: 'smooth' });
       } else if (cmd === 'play') {
-        appendLine('Launching A2Bot Circuit Runner!', 'info');
+        appendLine('Launching Snake Circuit Runner!', 'info');
         activateLabTab('game');
         document.getElementById('playground').scrollIntoView({ behavior: 'smooth' });
         startGame();
