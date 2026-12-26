@@ -34,6 +34,7 @@
       --green: #34d399;
       --green-soft: rgba(52, 211, 153, 0.14);
       --purple: #a78bfa;
+      --purple-soft: rgba(167, 139, 250, 0.14);
     }
 
     * {
@@ -90,6 +91,7 @@
       color: var(--text);
       text-decoration: none;
       letter-spacing: 0.4px;
+      white-space: nowrap;
     }
 
     .brand span {
@@ -98,14 +100,14 @@
 
     .nav-links {
       display: flex;
-      gap: 20px;
+      gap: 18px;
       flex-wrap: wrap;
     }
 
     .nav-links a {
       color: var(--muted);
       text-decoration: none;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 500;
       transition: color 0.15s ease;
     }
@@ -289,6 +291,12 @@
     h2 {
       font-size: 1.45rem;
       font-weight: 700;
+    }
+
+    .section-sub {
+      font-size: 0.84rem;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
 
     /* Filter Tabs & Mode Buttons */
@@ -755,6 +763,135 @@
       margin-bottom: 6px;
     }
 
+    /* Certifications Grid */
+    .cert-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+    }
+
+    .cert-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 2px solid var(--accent);
+      border-radius: 12px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      backdrop-filter: blur(6px);
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+
+    .cert-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+    }
+
+    .cert-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .cert-card h3 {
+      font-size: 1rem;
+      color: var(--text);
+      line-height: 1.35;
+    }
+
+    .cert-date {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--accent);
+      white-space: nowrap;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+    }
+
+    .cert-org {
+      font-size: 0.88rem;
+      color: var(--green);
+      font-weight: 600;
+    }
+
+    .cert-meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      word-break: break-all;
+    }
+
+    /* Volunteering Grid */
+    .vol-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+
+    .vol-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--green);
+      border-radius: 10px;
+      padding: 18px 20px;
+      backdrop-filter: blur(6px);
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+
+    .vol-card:hover {
+      transform: translateY(-2px);
+      border-left-color: var(--accent);
+    }
+
+    .vol-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .vol-role {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .vol-date {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .vol-org {
+      font-size: 0.88rem;
+      color: var(--green);
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .vol-cause {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--purple);
+      background: var(--purple-soft);
+      border: 1px solid rgba(167, 139, 250, 0.3);
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    .vol-desc {
+      margin-top: 10px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
     /* Skills Matrix */
     .skills-grid {
       display: grid;
@@ -928,7 +1065,7 @@
       text-decoration: underline;
     }
 
-    @media (max-width: 600px) {
+    @media (max-width: 720px) {
       .nav-inner {
         flex-direction: column;
         align-items: flex-start;
@@ -949,6 +1086,8 @@
         <a href="#playground">Lab Playground</a>
         <a href="#projects">Projects</a>
         <a href="#experience">Experience</a>
+        <a href="#certifications">Certifications</a>
+        <a href="#volunteering">Volunteering</a>
         <a href="#skills">Skills</a>
         <a href="#contact">Contact</a>
       </div>
@@ -1092,8 +1231,8 @@
       <div class="section-head">
         <h2>Featured Projects</h2>
         <div class="filters" role="tablist" aria-label="Filter projects">
-          <button class="filter-btn active" data-filter="all" type="button">All (10)</button>
-          <button class="filter-btn" data-filter="hardware" type="button">Hardware &amp; Robotics (5)</button>
+          <button class="filter-btn active" data-filter="all" type="button">All (11)</button>
+          <button class="filter-btn" data-filter="hardware" type="button">Hardware &amp; Robotics (6)</button>
           <button class="filter-btn" data-filter="ai" type="button">AI &amp; APIs (5)</button>
         </div>
       </div>
@@ -1151,6 +1290,18 @@
 
         <article class="card" data-category="hardware">
           <div>
+            <span class="card-kicker hw">Integrated Design Project &bull; IoT</span>
+            <h3>Smart Ventilation System in an Enclosed Space</h3>
+            <p>Designed the electrical schematic and custom KiCad PCB for an IoT ventilation system isolating high-current MOSFET fan drivers from ESP32 logic, with LM2596 5V regulation, vibration-resistant 20 AWG wiring protecting BME680 airflow sensing, and a fail-safe 6V solar + CN3304 BMS hybrid power stage.</p>
+            <div class="tags">
+              <span class="tag">ESP32</span><span class="tag">KiCad PCB</span><span class="tag">BME680</span><span class="tag">MOSFET Drivers</span><span class="tag">LM2596</span><span class="tag">Solar / CN3304 BMS</span>
+            </div>
+          </div>
+          <span class="card-note">Integrated Design Project &bull; UTM (Mar 2026 &ndash; Jun 2026)</span>
+        </article>
+
+        <article class="card" data-category="hardware">
+          <div>
             <span class="card-kicker hw">Hardware &amp; Photonics</span>
             <h3>Optical Fiber Refractive Index Sensor (FYP)</h3>
             <p>Final Year Project at UTM developing a Fresnel reflection-based optical fiber sensor system with an OTDR to measure high refractive index (1.46&ndash;1.8) oil-based liquids.</p>
@@ -1180,12 +1331,12 @@
           <div>
             <span class="card-kicker hw">Hardware &amp; PCB</span>
             <h3>24V Magnetic Sensor Board for AMR</h3>
-            <p>Custom 24V KiCad PCB designed for industrial Autonomous Mobile Robot (AMR) magnetic line-following navigation and reliable signal interfacing.</p>
+            <p>Custom 24V KiCad PCB designed for industrial Autonomous Mobile Robot (AMR) magnetic line-following navigation with a PIC18F46K22, 16-channel Hall sensor array, LM2596 24V-to-5V regulator, and isolated MAX485 RS485 Modbus RTU link.</p>
             <div class="tags">
-              <span class="tag">KiCad</span><span class="tag">24V Industrial</span><span class="tag">AMR Navigation</span><span class="tag">PCB Design</span>
+              <span class="tag">KiCad</span><span class="tag">24V Industrial</span><span class="tag">PIC18F</span><span class="tag">RS485 Modbus</span>
             </div>
           </div>
-          <span class="card-note">Custom Hardware Project</span>
+          <span class="card-note">Custom Hardware Project &bull; UTM (May 2026)</span>
         </article>
 
         <article class="card" data-category="hardware">
@@ -1285,6 +1436,222 @@
       </div>
     </section>
 
+    <!-- LICENSES & CERTIFICATIONS -->
+    <section id="certifications" class="reveal">
+      <div class="section-head">
+        <h2>Licenses &amp; Certifications</h2>
+        <span class="section-sub">12 Verified Credentials &amp; Trainings</span>
+      </div>
+
+      <div class="cert-grid">
+        <div class="cert-card">
+          <div>
+            <div class="cert-top">
+              <h3>Sky-Racer Drone Workshop</h3>
+              <span class="cert-date">May 2026</span>
+            </div>
+            <div class="cert-org">Universiti Teknologi Malaysia</div>
+          </div>
+          <div class="cert-meta">Skills: Drones &bull; Top Token Award</div>
+        </div>
+
+        <div class="cert-card">
+          <div>
+            <div class="cert-top">
+              <h3>GMI Business Mentorship</h3>
+              <span class="cert-date">Apr 2026</span>
+            </div>
+            <div class="cert-org">Global Mentorship Initiative</div>
+          </div>
+          <div class="cert-meta">ID: a7c43e3c-b2a8-4579-975e-1523640fbc7f</div>
+        </div>
+
+        <div class="cert-card">
+          <div>
+            <div class="cert-top">
+              <h3>ASEM Chip Start Program</h3>
+              <span class="cert-date">Mar 2026</span>
+            </div>
+            <div class="cert-org">Advanced Semiconductor Academy of Malaysia (ASEM)</div>
+          </div>
+          <div class="cert-meta">Semiconductor &amp; IC Fundamentals</div>
+        </div>
+
+        <div class="cert-card">
+          <div>
+            <div class="cert-top">
+              <h3>Introduction to IoT</h3>
+              <span class="cert-date">Feb 2026</span>
+            </div>
+            <div class="cert-org">Cisco</div>
+          </div>
+          <div class="cert-meta">Connected Hardware &amp; Sensors</div>
+        </div>
+
+        <div class="cert-card">
+          <div>
+            <div class="cert-top">
+              <h3>Introduction to Modern AI</h3>
+              <span class="cert-date">Feb 2026</span>
+            </div>
+            <div class="cert-org">Cisco</div>
+          </div>
+          <div class="cert-meta">Applied AI Foundations</div>
+        </div>
+
+        <div class="cert-card">
+          <div>
+            <div class="cert-top">
+              <h3>Industrial Networking Essentials</h3>
+              <span class="cert-date">Feb 2026</span>
+            </div>
+            <div class="cert-org">Cisco</div>
+          </div>
+          <div class="cert-meta">OT &amp; Industrial Systems</div>
+        </div>
+
+        <div class="cert-card">
+          <div>
+            <div class="cert-top">
+              <h3>Network Technician Career Path</h3>
+              <span class="cert-date">Feb 2026</span>
+            </div>
+            <div class="cert-org">Cisco</div>
+          </div>
+          <div class="cert-meta">Cisco Networking Academy</div>
+        </div>
+
+        <div class="cert-card">
+          <div>
+            <div class="cert-top">
+              <h3>Networking Basics</h3>
+              <span class="cert-date">Feb 2026</span>
+            </div>
+            <div class="cert-org">Cisco</div>
+          </div>
+          <div class="cert-meta">Cisco Networking Academy</div>
+        </div>
+
+        <div class="cert-card">
+          <div>
+            <div class="cert-top">
+              <h3>Digital Safety and Security Awareness</h3>
+              <span class="cert-date">Feb 2026</span>
+            </div>
+            <div class="cert-org">Cisco</div>
+          </div>
+          <div class="cert-meta">Cisco Networking Academy</div>
+        </div>
+
+        <div class="cert-card">
+          <div>
+            <div class="cert-top">
+              <h3>AmplifAI: Deep Learning Bootcamp 2025 | Basics of Neural Networks</h3>
+              <span class="cert-date">Nov 2025</span>
+            </div>
+            <div class="cert-org">GDG on Campus UTM</div>
+          </div>
+          <div class="cert-meta">ID: ABN-693883</div>
+        </div>
+
+        <div class="cert-card">
+          <div>
+            <div class="cert-top">
+              <h3>Skills2Work Data Center Foundations Training</h3>
+              <span class="cert-date">Nov 2025</span>
+            </div>
+            <div class="cert-org">Malaysia Digital Economy Corporation (MDEC)</div>
+          </div>
+          <div class="cert-meta">Power, Cooling &amp; Infrastructure</div>
+        </div>
+
+        <div class="cert-card">
+          <div>
+            <div class="cert-top">
+              <h3>Training on PV Design Solar</h3>
+              <span class="cert-date">Dec 2024</span>
+            </div>
+            <div class="cert-org">IEEE UTM PES SBC</div>
+          </div>
+          <div class="cert-meta">Photovoltaic System Design</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VOLUNTEERING -->
+    <section id="volunteering" class="reveal">
+      <div class="section-head">
+        <h2>Volunteering &amp; Leadership</h2>
+        <span class="section-sub">7 Community &amp; STEM Roles</span>
+      </div>
+
+      <div class="vol-grid">
+        <div class="vol-card">
+          <div class="vol-top">
+            <div class="vol-role">Committee Member &mdash; Dean's Award Ceremony 2025</div>
+            <div class="vol-date">Nov 2025</div>
+          </div>
+          <div class="vol-org">Universiti Teknologi Malaysia</div>
+          <span class="vol-cause">Education</span>
+        </div>
+
+        <div class="vol-card">
+          <div class="vol-top">
+            <div class="vol-role">Technical Team Lead</div>
+            <div class="vol-date">Nov 2025</div>
+          </div>
+          <div class="vol-org">National STEM Association Malaysia</div>
+          <span class="vol-cause">Science &amp; Technology</span>
+        </div>
+
+        <div class="vol-card">
+          <div class="vol-top">
+            <div class="vol-role">Facilitator</div>
+            <div class="vol-date">Nov 2025</div>
+          </div>
+          <div class="vol-org">Universiti Teknologi Malaysia</div>
+          <span class="vol-cause">Science &amp; Technology</span>
+        </div>
+
+        <div class="vol-card">
+          <div class="vol-top">
+            <div class="vol-role">Sports Coordinator</div>
+            <div class="vol-date">May 2025</div>
+          </div>
+          <div class="vol-org">ISS-YEMEN</div>
+          <span class="vol-cause">Social Services</span>
+        </div>
+
+        <div class="vol-card">
+          <div class="vol-top">
+            <div class="vol-role">MYV Volunteer in ECHO 6.0</div>
+            <div class="vol-date">Feb 2025 &ndash; Mar 2025</div>
+          </div>
+          <div class="vol-org">AIESEC in Johor Bahru</div>
+          <span class="vol-cause">Environment &bull; UN SDG 13</span>
+          <p class="vol-desc">Completed a four-week international climate action program facilitating youth and community workshops on environmental sustainability, climate action plans, and eco-friendly practices.</p>
+        </div>
+
+        <div class="vol-card">
+          <div class="vol-top">
+            <div class="vol-role">Facilitator</div>
+            <div class="vol-date">Aug 2024</div>
+          </div>
+          <div class="vol-org">Institution of Engineering and Technology (IET)</div>
+          <span class="vol-cause">Science &amp; Technology</span>
+        </div>
+
+        <div class="vol-card">
+          <div class="vol-top">
+            <div class="vol-role">Crew</div>
+            <div class="vol-date">Jun 2024</div>
+          </div>
+          <div class="vol-org">Biomedical Engineering &amp; Health Sciences Student Society (BIOMEHS)</div>
+          <span class="vol-cause">Science &amp; Technology</span>
+        </div>
+      </div>
+    </section>
+
     <!-- SKILLS -->
     <section id="skills" class="reveal">
       <div class="section-head">
@@ -1360,7 +1727,7 @@
     </div>
     <div class="term-in-row">
       <span class="term-prompt">$</span>
-      <input class="term-input" id="term-input" type="text" placeholder="help, whoami, stack, play, 3d, party..." autocomplete="off" />
+      <input class="term-input" id="term-input" type="text" placeholder="help, whoami, stack, certs, play, 3d..." autocomplete="off" />
     </div>
   </div>
 
@@ -1541,7 +1908,7 @@
             obs.unobserve(en.target);
           }
         });
-      }, { threshold: 0.1 });
+      }, { threshold: 0.08 });
       reveals.forEach((el) => obs.observe(el));
     } else {
       reveals.forEach((el) => el.classList.add('visible'));
@@ -1599,7 +1966,7 @@
       document.getElementById('playground').scrollIntoView({ behavior: 'smooth' });
     });
 
-    /* 6. A2BOT CIRCUIT RUNNER MINI-GAME */
+    /* 6. SNAKE CIRCUIT RUNNER MINI-GAME */
     const gCanvas = document.getElementById('game-canvas');
     const gCtx = gCanvas.getContext('2d');
     const CELL = 25;
@@ -1890,7 +2257,7 @@
 
       appendLine('$ ' + raw, 'cmd');
       if (cmd === 'help') {
-        appendLine('Commands: whoami | stack | projects | play | scope | 3d | party | clear', 'info');
+        appendLine('Commands: whoami | stack | projects | certs | volunteering | play | scope | 3d | party | clear', 'info');
       } else if (cmd === 'whoami') {
         appendLine('Ahmed Montaser — Junior EE @ A2TECH & 4th-Yr EE @ UTM (Johor Bahru).');
       } else if (cmd === 'stack') {
@@ -1899,6 +2266,12 @@
       } else if (cmd === 'projects') {
         appendLine('Jumping to Featured Projects...', 'info');
         document.getElementById('projects').scrollIntoView({ behavior: 'smooth' });
+      } else if (cmd === 'certs' || cmd === 'certifications') {
+        appendLine('Jumping to Licenses & Certifications...', 'info');
+        document.getElementById('certifications').scrollIntoView({ behavior: 'smooth' });
+      } else if (cmd === 'volunteering' || cmd === 'volunteer') {
+        appendLine('Jumping to Volunteering & Leadership...', 'info');
+        document.getElementById('volunteering').scrollIntoView({ behavior: 'smooth' });
       } else if (cmd === 'play') {
         appendLine('Launching Snake Circuit Runner!', 'info');
         activateLabTab('game');
