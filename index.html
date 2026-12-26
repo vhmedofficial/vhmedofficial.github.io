@@ -12,6 +12,14 @@
   <meta property="og:url" content="https://vhmedofficial.github.io/" />
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary_large_image" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
   <style>
     :root {
       --bg: #0d1117;
@@ -347,11 +355,11 @@
 
     .hud {
       display: flex;
-      gap: 14px;
+      gap: 10px;
       align-items: center;
       flex-wrap: wrap;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.88rem;
+      font-size: 0.85rem;
     }
 
     .hud-pill {
@@ -380,6 +388,62 @@
       display: block;
       width: 100%;
       height: auto;
+    }
+
+    /* 3D CAD Viewer Container */
+    .cad-stage {
+      position: relative;
+      width: 100%;
+      height: 390px;
+      background: radial-gradient(circle at 50% 45%, #111c2b 0%, #070b11 75%);
+      border: 1px solid #1f2937;
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: grab;
+    }
+
+    .cad-stage:active {
+      cursor: grabbing;
+    }
+
+    .cad-stage canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .cad-status {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 16px;
+      color: var(--accent);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.9rem;
+      background: rgba(7, 11, 17, 0.72);
+      pointer-events: none;
+    }
+
+    .cad-status.hidden {
+      display: none;
+    }
+
+    .cad-toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 14px;
+    }
+
+    .cad-btn-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     .game-overlay {
@@ -413,14 +477,14 @@
 
     .action-btn {
       cursor: pointer;
-      padding: 9px 18px;
+      padding: 8px 16px;
       border-radius: 8px;
       border: 1px solid var(--accent);
       background: var(--accent);
       color: #090d13;
       font-weight: 700;
-      font-size: 0.9rem;
-      transition: transform 0.14s ease, background 0.14s ease;
+      font-size: 0.86rem;
+      transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
     }
 
     .action-btn:hover {
@@ -435,6 +499,13 @@
     }
 
     .action-btn.secondary:hover {
+      border-color: var(--accent);
+      background: #161b22;
+    }
+
+    .action-btn.secondary.on {
+      background: var(--accent-soft);
+      color: var(--accent);
       border-color: var(--accent);
     }
 
@@ -593,10 +664,20 @@
       text-decoration: none;
       font-weight: 600;
       font-size: 0.9rem;
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
     }
 
     .card-link:hover {
       text-decoration: underline;
+    }
+
+    .card-link.green {
+      color: var(--green);
     }
 
     .card-note {
@@ -843,6 +924,9 @@
         flex-direction: column;
         align-items: flex-start;
       }
+      .cad-stage {
+        height: 310px;
+      }
     }
   </style>
 </head>
@@ -899,6 +983,7 @@
         <div class="filters" role="tablist" aria-label="Lab Playground Modes">
           <button class="filter-btn active" data-lab="game" type="button">A2Bot Circuit Game</button>
           <button class="filter-btn" data-lab="scope" type="button">Live Oscilloscope</button>
+          <button class="filter-btn" data-lab="cad" type="button">3D Drone Chassis</button>
         </div>
       </div>
 
@@ -961,6 +1046,30 @@
               <label for="duty-slider">PWM DUTY <strong id="duty-val">40%</strong></label>
               <input id="duty-slider" type="range" min="10" max="90" step="5" value="40" />
             </div>
+          </div>
+        </div>
+
+        <!-- 3D DRONE CHASSIS CAD PANEL -->
+        <div class="lab-panel" id="panel-cad">
+          <div class="lab-top">
+            <p class="lab-desc">Interactive Three.js STL viewer of my 3D-printed <strong>Sky-Racer Micro-Quadcopter Chassis</strong>. Drag to orbit, scroll to zoom, right-click to pan.</p>
+            <div class="hud">
+              <div class="hud-pill">FILE: <span>drone-chassis.STL</span></div>
+            </div>
+          </div>
+
+          <div class="cad-stage" id="cad-stage">
+            <div class="cad-status" id="cad-status">Loading 3D STL geometry...</div>
+          </div>
+
+          <div class="cad-toolbar">
+            <div class="cad-btn-group">
+              <button class="action-btn secondary" id="cad-wire-btn" type="button">Wireframe: Off</button>
+              <button class="action-btn secondary on" id="cad-spin-btn" type="button">Auto-Spin: On</button>
+              <button class="action-btn secondary" id="cad-flip-btn" type="button">Rotate 90&deg;</button>
+              <button class="action-btn secondary" id="cad-reset-btn" type="button">Reset View</button>
+            </div>
+            <a class="card-link" href="./drone-chassis.STL" download>Download STL &darr;</a>
           </div>
         </div>
       </div>
@@ -1049,7 +1158,7 @@
               <span class="tag">ESP32-S3</span><span class="tag">ESP32-C3</span><span class="tag">KiCad PCB</span><span class="tag">Betaflight</span>
             </div>
           </div>
-          <span class="card-note">Top Token Award &bull; Sky-Racer Workshop</span>
+          <button class="card-link green" id="inspect-drone-btn" type="button">Inspect 3D Chassis &rarr;</button>
         </article>
 
         <article class="card" data-category="hardware">
@@ -1236,7 +1345,7 @@
     </div>
     <div class="term-in-row">
       <span class="term-prompt">$</span>
-      <input class="term-input" id="term-input" type="text" placeholder="help, whoami, stack, play, party..." autocomplete="off" />
+      <input class="term-input" id="term-input" type="text" placeholder="help, whoami, stack, play, 3d, party..." autocomplete="off" />
     </div>
   </div>
 
@@ -1456,14 +1565,23 @@
 
     /* 5. LAB PLAYGROUND TABS */
     const labBtns = document.querySelectorAll('[data-lab]');
+    function activateLabTab(mode) {
+      labBtns.forEach((b) => b.classList.toggle('active', b.getAttribute('data-lab') === mode));
+      document.getElementById('panel-game').classList.toggle('active', mode === 'game');
+      document.getElementById('panel-scope').classList.toggle('active', mode === 'scope');
+      document.getElementById('panel-cad').classList.toggle('active', mode === 'cad');
+      if (mode === 'cad') {
+        window.dispatchEvent(new Event('cad-tab-open'));
+      }
+    }
+
     labBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        labBtns.forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        const mode = btn.getAttribute('data-lab');
-        document.getElementById('panel-game').classList.toggle('active', mode === 'game');
-        document.getElementById('panel-scope').classList.toggle('active', mode === 'scope');
-      });
+      btn.addEventListener('click', () => activateLabTab(btn.getAttribute('data-lab')));
+    });
+
+    document.getElementById('inspect-drone-btn').addEventListener('click', () => {
+      activateLabTab('cad');
+      document.getElementById('playground').scrollIntoView({ behavior: 'smooth' });
     });
 
     /* 6. A2BOT CIRCUIT RUNNER MINI-GAME */
@@ -1514,7 +1632,6 @@
         gCtx.beginPath(); gCtx.moveTo(0, y); gCtx.lineTo(gCanvas.width, y); gCtx.stroke();
       }
 
-      // Draw Sensor Packet
       const px = packet.x * CELL + CELL / 2;
       const py = packet.y * CELL + CELL / 2;
       gCtx.save();
@@ -1526,7 +1643,6 @@
       gCtx.fill();
       gCtx.restore();
 
-      // Draw PCB Trace & Rover Head
       snake.forEach((seg, idx) => {
         const isHead = idx === 0;
         gCtx.save();
@@ -1537,7 +1653,6 @@
         gCtx.restore();
       });
 
-      // Draw Pickup Sparks
       for (let i = gParticles.length - 1; i >= 0; i--) {
         const p = gParticles[i];
         p.x += p.vx;
@@ -1638,7 +1753,6 @@
       b.addEventListener('click', () => setDirection(b.getAttribute('data-dir')));
     });
 
-    // Initial idle render of board
     snake = [{ x: 6, y: 6 }, { x: 5, y: 6 }, { x: 4, y: 6 }];
     drawGameGrid();
 
@@ -1684,7 +1798,6 @@
       sCtx.fillStyle = '#070b11';
       sCtx.fillRect(0, 0, w, h);
 
-      // Reticle grid
       sCtx.strokeStyle = '#132033';
       sCtx.lineWidth = 1;
       for (let x = 0; x <= w; x += 60) {
@@ -1696,7 +1809,6 @@
       sCtx.strokeStyle = '#1e324a';
       sCtx.beginPath(); sCtx.moveTo(0, h / 2); sCtx.lineTo(w, h / 2); sCtx.stroke();
 
-      // Waveform
       const scaleY = (amp / 5) * (h * 0.38);
       sCtx.save();
       sCtx.beginPath();
@@ -1717,7 +1829,6 @@
           const frac = ((t / (Math.PI * 2)) % 1 + 1) % 1;
           yNorm = 1 - 4 * Math.abs(frac - 0.5);
         } else {
-          // OTDR reflection spike + optical backscatter noise
           const frac = ((t / (Math.PI * 2)) % 1 + 1) % 1;
           const spike = Math.exp(-Math.pow((frac - 0.35) * 18, 2)) * 1.15;
           yNorm = (0.5 - frac * 0.7) + spike + (Math.sin(x * 0.9 + phase * 4) * 0.08);
@@ -1764,7 +1875,7 @@
 
       appendLine('$ ' + raw, 'cmd');
       if (cmd === 'help') {
-        appendLine('Commands: whoami | stack | projects | play | scope | party | clear', 'info');
+        appendLine('Commands: whoami | stack | projects | play | scope | 3d | party | clear', 'info');
       } else if (cmd === 'whoami') {
         appendLine('Ahmed Montaser — Junior EE @ A2TECH & 4th-Yr EE @ UTM (Johor Bahru).');
       } else if (cmd === 'stack') {
@@ -1775,12 +1886,16 @@
         document.getElementById('projects').scrollIntoView({ behavior: 'smooth' });
       } else if (cmd === 'play') {
         appendLine('Launching A2Bot Circuit Runner!', 'info');
-        document.querySelector('[data-lab="game"]').click();
+        activateLabTab('game');
         document.getElementById('playground').scrollIntoView({ behavior: 'smooth' });
         startGame();
       } else if (cmd === 'scope') {
         appendLine('Opening Live Oscilloscope...', 'info');
-        document.querySelector('[data-lab="scope"]').click();
+        activateLabTab('scope');
+        document.getElementById('playground').scrollIntoView({ behavior: 'smooth' });
+      } else if (cmd === '3d' || cmd === 'drone') {
+        appendLine('Loading 3D Sky-Racer Drone Chassis viewer...', 'info');
+        activateLabTab('cad');
         document.getElementById('playground').scrollIntoView({ behavior: 'smooth' });
       } else if (cmd === 'party') {
         appendLine('System overclocked! Deploying neon sparks...', 'info');
@@ -1791,6 +1906,167 @@
         appendLine(`Command not found: ${raw}. Type 'help'.`);
       }
     });
+  </script>
+
+  <!-- 9. THREE.JS INTERACTIVE 3D STL DRONE CHASSIS VIEWER -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const stage = document.getElementById('cad-stage');
+    const statusEl = document.getElementById('cad-status');
+    const wireBtn = document.getElementById('cad-wire-btn');
+    const spinBtn = document.getElementById('cad-spin-btn');
+    const flipBtn = document.getElementById('cad-flip-btn');
+    const resetBtn = document.getElementById('cad-reset-btn');
+
+    let initialized = false;
+    let renderer, scene, camera, controls, droneMesh, droneMat;
+    let autoSpin = true;
+    let wireframe = false;
+
+    function resizeCad() {
+      if (!renderer || !camera) return;
+      const w = stage.clientWidth || 800;
+      const h = stage.clientHeight || 390;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+
+    function resetCamera() {
+      if (!camera || !controls) return;
+      camera.position.set(3.4, 2.4, 3.4);
+      controls.target.set(0, 0, 0);
+      controls.update();
+    }
+
+    function initCadViewer() {
+      if (initialized) {
+        resizeCad();
+        return;
+      }
+      initialized = true;
+
+      const w = stage.clientWidth || 800;
+      const h = stage.clientHeight || 390;
+
+      scene = new THREE.Scene();
+
+      camera = new THREE.PerspectiveCamera(45, w / h, 0.05, 100);
+      camera.position.set(3.4, 2.4, 3.4);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(w, h);
+      stage.appendChild(renderer.domElement);
+
+      controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.minDistance = 1.2;
+      controls.maxDistance = 14;
+
+      // Studio lighting for crisp CAD edges
+      scene.add(new THREE.HemisphereLight(0xdbeafe, 0x0f172a, 1.0));
+      const keyLight = new THREE.DirectionalLight(0x38bdf8, 1.8);
+      keyLight.position.set(5, 8, 6);
+      scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0x34d399, 1.1);
+      rimLight.position.set(-6, 3, -5);
+      scene.add(rimLight);
+
+      const fillLight = new THREE.DirectionalLight(0xffffff, 0.7);
+      fillLight.position.set(0, -5, 4);
+      scene.add(fillLight);
+
+      // Build-plate style grid
+      const grid = new THREE.GridHelper(6, 16, 0x38bdf8, 0x1e293b);
+      grid.position.y = -0.85;
+      scene.add(grid);
+
+      const loader = new STLLoader();
+      loader.load(
+        './drone-chassis.STL',
+        (geometry) => {
+          geometry.computeVertexNormals();
+          geometry.center();
+
+          // Fit any CAD export scale (mm or m) neatly into the viewport
+          geometry.computeBoundingBox();
+          const size = new THREE.Vector3();
+          geometry.boundingBox.getSize(size);
+          const maxDim = Math.max(size.x, size.y, size.z) || 1;
+          const scale = 3.4 / maxDim;
+
+          droneMat = new THREE.MeshStandardMaterial({
+            color: 0x38bdf8,
+            metalness: 0.35,
+            roughness: 0.32,
+            wireframe: false
+          });
+
+          droneMesh = new THREE.Mesh(geometry, droneMat);
+          droneMesh.scale.setScalar(scale);
+          // Default Z-up 3D-print orientation -> flat on XZ grid
+          droneMesh.rotation.x = -Math.PI / 2;
+          scene.add(droneMesh);
+
+          // Rest model cleanly just above grid
+          const box = new THREE.Box3().setFromObject(droneMesh);
+          grid.position.y = box.min.y - 0.15;
+
+          statusEl.classList.add('hidden');
+          resetCamera();
+        },
+        (xhr) => {
+          if (xhr.total) {
+            const pct = Math.round((xhr.loaded / xhr.total) * 100);
+            statusEl.textContent = `Loading drone-chassis.STL (${pct}%)...`;
+          }
+        },
+        (err) => {
+          console.error(err);
+          statusEl.textContent = 'Could not load ./drone-chassis.STL — check that the file is committed in your repo root.';
+        }
+      );
+
+      wireBtn.addEventListener('click', () => {
+        if (!droneMat) return;
+        wireframe = !wireframe;
+        droneMat.wireframe = wireframe;
+        wireBtn.textContent = wireframe ? 'Wireframe: On' : 'Wireframe: Off';
+        wireBtn.classList.toggle('on', wireframe);
+      });
+
+      spinBtn.addEventListener('click', () => {
+        autoSpin = !autoSpin;
+        spinBtn.textContent = autoSpin ? 'Auto-Spin: On' : 'Auto-Spin: Off';
+        spinBtn.classList.toggle('on', autoSpin);
+      });
+
+      flipBtn.addEventListener('click', () => {
+        if (!droneMesh) return;
+        droneMesh.rotation.x += Math.PI / 2;
+      });
+
+      resetBtn.addEventListener('click', resetCamera);
+      window.addEventListener('resize', resizeCad);
+
+      function animateCad() {
+        requestAnimationFrame(animateCad);
+        if (droneMesh && autoSpin) {
+          droneMesh.rotation.z += 0.006;
+        }
+        controls.update();
+        renderer.render(scene, camera);
+      }
+      animateCad();
+    }
+
+    window.addEventListener('cad-tab-open', initCadViewer);
   </script>
 </body>
 </html>
