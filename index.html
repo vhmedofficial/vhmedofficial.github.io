@@ -22,201 +22,281 @@
   </script>
   <style>
     :root {
-      --bg: #0d1117;
-      --surface: rgba(22, 27, 34, 0.88);
-      --surface-solid: #161b22;
-      --surface-hover: #1c232d;
-      --border: #30363d;
+      --bg: #0b0f14;
+      --pcb-grid: rgba(56, 189, 248, 0.045);
+      --surface: #121821;
+      --surface-hover: #17202c;
+      --border: #263140;
       --text: #e6edf3;
-      --muted: #9ca3af;
+      --muted: #9aa7b8;
       --accent: #38bdf8;
       --accent-soft: rgba(56, 189, 248, 0.14);
       --green: #34d399;
       --green-soft: rgba(52, 211, 153, 0.14);
+      --copper: #f59e0b;
+      --copper-soft: rgba(245, 158, 11, 0.16);
       --purple: #a78bfa;
       --purple-soft: rgba(167, 139, 250, 0.14);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    html {
-      scroll-behavior: smooth;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
       background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.11) 1px, transparent 0);
+      background-size: 28px 28px;
       color: var(--text);
       line-height: 1.65;
       overflow-x: hidden;
+      transition: background-color 0.35s ease;
     }
 
-    /* Animated Background Canvas */
-    #bg-canvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: -1;
-      pointer-events: none;
+    /* ============================================================
+       1. GERBER X-RAY MODE (OPT-IN BODY CLASS, ZERO LAYOUT SHIFT)
+       ============================================================ */
+    body.gerber-xray {
+      background-color: #03150e;
+      background-image:
+        repeating-linear-gradient(45deg, rgba(52, 211, 153, 0.055) 0 2px, transparent 2px 14px),
+        linear-gradient(to right, rgba(245, 158, 11, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(245, 158, 11, 0.05) 1px, transparent 1px);
+      background-size: 20px 20px, 48px 48px, 48px 48px;
+    }
+
+    body.gerber-xray .card,
+    body.gerber-xray .workbench-shell,
+    body.gerber-xray .sandbox-shell,
+    body.gerber-xray .exp-item,
+    body.gerber-xray .cert-card,
+    body.gerber-xray .vol-card,
+    body.gerber-xray .skill-box {
+      background: rgba(4, 28, 19, 0.36);
+      border-color: rgba(52, 211, 153, 0.52);
+      box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.22), 0 0 20px rgba(52, 211, 153, 0.08);
+      backdrop-filter: blur(2px);
+    }
+
+    body.gerber-xray .card::after {
+      opacity: 1;
+      animation: gerberScan 4.5s linear infinite;
+    }
+
+    body.gerber-xray .via-pad {
+      border-color: var(--copper);
+      background: radial-gradient(circle, #03150e 36%, var(--copper) 38% 100%);
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.65);
+    }
+
+    body.gerber-xray .ic-ref {
+      color: var(--copper);
+      border-color: rgba(245, 158, 11, 0.55);
+    }
+
+    @keyframes gerberScan {
+      0% { background-position: 0 -100%; }
+      100% { background-position: 0 200%; }
     }
 
     /* Navigation */
     nav {
       position: sticky;
       top: 0;
-      z-index: 50;
-      background: rgba(13, 17, 23, 0.82);
+      z-index: 60;
+      background: rgba(11, 15, 20, 0.88);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
     }
 
+    body.gerber-xray nav {
+      background: rgba(3, 21, 14, 0.9);
+      border-bottom-color: rgba(52, 211, 153, 0.4);
+    }
+
     .nav-inner {
-      max-width: 1040px;
+      max-width: 1100px;
       margin: 0 auto;
-      padding: 14px 20px;
+      padding: 12px 20px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 16px;
+      gap: 14px;
+      flex-wrap: wrap;
     }
 
     .brand {
       font-weight: 800;
-      font-size: 1rem;
+      font-size: 0.98rem;
       color: var(--text);
       text-decoration: none;
       letter-spacing: 0.4px;
-      white-space: nowrap;
+      font-family: var(--mono);
     }
 
-    .brand span {
-      color: var(--accent);
-    }
+    .brand span { color: var(--accent); }
 
     .nav-links {
       display: flex;
-      gap: 18px;
+      gap: 16px;
       flex-wrap: wrap;
+      align-items: center;
     }
 
     .nav-links a {
       color: var(--muted);
       text-decoration: none;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 500;
       transition: color 0.15s ease;
     }
 
-    .nav-links a:hover {
-      color: var(--accent);
+    .nav-links a:hover { color: var(--accent); }
+
+    .nav-switches {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
     }
 
-    /* Layout Container */
-    .wrap {
+    .hw-toggle {
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #0d131b;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+    }
+
+    .hw-toggle:hover { border-color: var(--accent); }
+
+    .hw-toggle .led {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #475569;
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .hw-toggle.active {
+      border-color: var(--green);
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--green);
+    }
+
+    .hw-toggle.active .led {
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+    }
+
+    .hw-toggle.serial-btn .led {
+      background: var(--accent);
+      box-shadow: 0 0 7px var(--accent);
+    }
+
+    /* ============================================================
+       5. INTERACTIVE RAY-OPTICS HERO BACKGROUND
+       ============================================================ */
+    .hero {
+      position: relative;
+      border-bottom: 1px solid var(--border);
+      background: radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.08), transparent 62%);
+      overflow: hidden;
+    }
+
+    #optics-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #optics-canvas:active { cursor: grabbing; }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
       max-width: 1040px;
       margin: 0 auto;
-      padding: 56px 20px 80px;
-    }
-
-    /* Scroll Reveal */
-    .reveal {
-      opacity: 0;
-      transform: translateY(20px);
-      transition: opacity 0.55s ease, transform 0.55s ease;
-    }
-
-    .reveal.visible {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    /* Hero */
-    header {
+      padding: 64px 20px 36px;
       text-align: center;
-      margin-bottom: 56px;
+      pointer-events: none;
+    }
+
+    .hero-card-veil {
+      display: inline-block;
+      max-width: 760px;
+      padding: 24px 28px;
+      border-radius: 16px;
+      background: rgba(11, 15, 20, 0.68);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(56, 189, 248, 0.18);
     }
 
     .status-pill {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 600;
       color: var(--green);
       background: var(--green-soft);
       border: 1px solid rgba(52, 211, 153, 0.35);
-      padding: 5px 14px;
+      padding: 4px 13px;
       border-radius: 999px;
-      margin-bottom: 18px;
+      margin-bottom: 14px;
     }
 
     .status-dot {
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
       background: var(--green);
-      box-shadow: 0 0 10px var(--green);
-      animation: pulseDot 1.8s ease-in-out infinite;
-    }
-
-    @keyframes pulseDot {
-      0%, 100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.35); opacity: 0.55; }
+      box-shadow: 0 0 8px var(--green);
     }
 
     h1 {
-      font-size: clamp(2.2rem, 5vw, 3.2rem);
+      font-size: clamp(2.15rem, 4.8vw, 3.15rem);
       font-weight: 800;
-      letter-spacing: -0.02em;
-      margin-bottom: 10px;
-      background: linear-gradient(90deg, #ffffff 0%, #bae6fd 50%, #34d399 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
+      letter-spacing: -0.025em;
+      margin-bottom: 8px;
+      color: #ffffff;
     }
 
-    .type-line {
-      min-height: 1.8rem;
+    .sub {
       color: var(--accent);
+      font-family: var(--mono);
       font-weight: 600;
-      font-size: 1.08rem;
+      font-size: 0.98rem;
       margin-bottom: 14px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    }
-
-    .cursor {
-      display: inline-block;
-      width: 2px;
-      height: 1.05em;
-      background: var(--green);
-      vertical-align: -2px;
-      margin-left: 3px;
-      animation: blink 0.85s step-end infinite;
-    }
-
-    @keyframes blink {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0; }
     }
 
     .bio {
-      color: var(--muted);
-      max-width: 720px;
-      margin: 0 auto 28px;
-      font-size: 1rem;
+      color: #cbd5e1;
+      font-size: 0.98rem;
+      margin: 0 auto 24px;
+      max-width: 660px;
     }
 
     .btns {
       display: flex;
-      gap: 12px;
+      gap: 10px;
       justify-content: center;
       flex-wrap: wrap;
-      margin-bottom: 36px;
+      pointer-events: auto;
     }
 
     .btn {
@@ -227,51 +307,86 @@
       border-radius: 8px;
       text-decoration: none;
       font-weight: 600;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       border: 1px solid var(--border);
       color: var(--text);
-      background: var(--surface);
-      backdrop-filter: blur(6px);
-      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+      background: rgba(18, 24, 33, 0.92);
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
     }
 
     .btn:hover {
-      transform: translateY(-2px);
+      transform: translateY(-1px);
       border-color: var(--accent);
       background: var(--surface-hover);
-      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.16);
     }
 
     .btn.primary {
       background: var(--accent);
-      color: #090d13;
+      color: #080d14;
       border-color: var(--accent);
     }
 
     .btn.primary:hover {
       background: #7dd3fc;
       border-color: #7dd3fc;
-      box-shadow: 0 6px 24px rgba(56, 189, 248, 0.35);
     }
 
-    /* Telemetry Showcase */
-    .telemetry-wrap {
-      max-width: 840px;
-      margin: 0 auto;
-      border-radius: 12px;
-      overflow: hidden;
+    .optics-bar {
+      position: relative;
+      z-index: 2;
+      max-width: 820px;
+      margin: 22px auto 0;
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: rgba(11, 15, 20, 0.84);
       border: 1px solid var(--border);
-      background: #090d13;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+      pointer-events: auto;
     }
 
-    .telemetry-wrap img {
-      display: block;
-      width: 100%;
-      height: auto;
+    .optics-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
-    /* Sections */
+    .optics-controls input[type="range"] {
+      width: 110px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .chip-btn {
+      cursor: pointer;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #0d131b;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      transition: all 0.14s ease;
+    }
+
+    .chip-btn:hover { color: var(--text); border-color: var(--accent); }
+    .chip-btn.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+
+    /* Main Layout */
+    .wrap {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 52px 20px 80px;
+    }
+
     section {
       margin-bottom: 68px;
       scroll-margin-top: 76px;
@@ -285,21 +400,34 @@
       gap: 14px;
       border-bottom: 1px solid var(--border);
       padding-bottom: 12px;
-      margin-bottom: 24px;
+      margin-bottom: 22px;
     }
 
     h2 {
-      font-size: 1.45rem;
+      font-size: 1.42rem;
       font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sec-tag {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--green);
+      background: var(--green-soft);
+      border: 1px solid rgba(52, 211, 153, 0.3);
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 600;
     }
 
     .section-sub {
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       color: var(--muted);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-family: var(--mono);
     }
 
-    /* Filter Tabs & Mode Buttons */
     .filters {
       display: flex;
       gap: 8px;
@@ -313,112 +441,273 @@
       border: 1px solid var(--border);
       border-radius: 999px;
       padding: 6px 14px;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       font-weight: 600;
-      transition: all 0.16s ease;
+      transition: all 0.15s ease;
     }
 
-    .filter-btn:hover {
-      color: var(--text);
-      border-color: var(--accent);
+    .filter-btn:hover { color: var(--text); border-color: var(--accent); }
+    .filter-btn.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+
+    /* ============================================================
+       1B. PCB SIGNAL BUS + INLINE SVG TRACE ROUTING
+       ============================================================ */
+    .projects-board {
+      position: relative;
     }
 
-    .filter-btn.active {
-      background: var(--accent-soft);
-      color: var(--accent);
-      border-color: var(--accent);
-    }
-
-    /* Interactive Lab Playground */
-    .lab-box {
+    .skill-bus {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 16px;
+      margin-bottom: 26px;
+      border-radius: 10px;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 22px;
-      backdrop-filter: blur(8px);
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.3);
     }
 
-    .lab-panel {
-      display: none;
+    .bus-label {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      color: var(--copper);
+      font-weight: 700;
+      margin-right: 6px;
+      letter-spacing: 0.5px;
     }
 
-    .lab-panel.active {
-      display: block;
+    .skill-node {
+      cursor: pointer;
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #0b1017;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
     }
 
-    .lab-top {
+    .skill-node::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      border: 1.5px solid var(--copper);
+      background: #0b1017;
+    }
+
+    .skill-node:hover,
+    .skill-node.active {
+      border-color: var(--copper);
+      background: var(--copper-soft);
+      color: #fde68a;
+    }
+
+    .skill-node.active::before,
+    .skill-node:hover::before {
+      background: var(--copper);
+      box-shadow: 0 0 8px var(--copper);
+    }
+
+    .pcb-traces-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+      overflow: visible;
+    }
+
+    .trace-base {
+      fill: none;
+      stroke: rgba(245, 158, 11, 0.28);
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .trace-pulse {
+      fill: none;
+      stroke: #38bdf8;
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 18 140;
+      animation: pulseTravel 1.35s linear infinite;
+      filter: drop-shadow(0 0 4px rgba(56, 189, 248, 0.85));
+    }
+
+    @keyframes pulseTravel {
+      from { stroke-dashoffset: 158; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    /* Project Cards (Silkscreen IC Footprints) */
+    .grid {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      transition: border-color 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease, background 0.3s ease;
+    }
+
+    .card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent 0%, rgba(52, 211, 153, 0.09) 50%, transparent 100%);
+      background-size: 100% 60%;
+      background-repeat: no-repeat;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .card:hover {
+      border-color: var(--accent);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+
+    .card.hidden { display: none; }
+
+    .card.trace-hit {
+      border-color: var(--copper);
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.45), 0 0 24px rgba(56, 189, 248, 0.2);
+    }
+
+    .card.trace-dim { opacity: 0.34; }
+
+    .ic-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
+      gap: 8px;
     }
 
-    .lab-desc {
+    .ic-ref {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 700;
       color: var(--muted);
-      font-size: 0.9rem;
-    }
-
-    .hud {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-      flex-wrap: wrap;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.85rem;
-    }
-
-    .hud-pill {
-      padding: 4px 12px;
-      border-radius: 8px;
-      background: #090d13;
       border: 1px solid var(--border);
+      padding: 1px 7px;
+      border-radius: 4px;
+    }
+
+    .via-group {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .via-pad {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      border: 1.5px solid #3b4a5e;
+      background: var(--bg);
+      transition: all 0.25s ease;
+    }
+
+    .card.trace-hit .via-pad {
+      border-color: var(--copper);
+      background: var(--copper);
+      box-shadow: 0 0 8px var(--copper);
+    }
+
+    .card-kicker {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
       color: var(--accent);
+    }
+
+    .card-kicker.hw { color: var(--green); }
+
+    .card h3 { font-size: 1.08rem; margin-bottom: 8px; color: var(--text); }
+    .card p { color: var(--muted); font-size: 0.9rem; margin-bottom: 14px; }
+
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+
+    .tag {
+      font-size: 0.73rem;
+      font-family: var(--mono);
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: #0d131b;
+      color: #bae6fd;
+      border: 1px solid #263140;
+    }
+
+    .card-actions { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+
+    .card-link {
+      color: var(--accent);
+      text-decoration: none;
       font-weight: 600;
+      font-size: 0.88rem;
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      font-family: inherit;
     }
 
-    .hud-pill span {
-      color: var(--green);
+    .card-link:hover { text-decoration: underline; }
+    .card-link.green { color: var(--green); }
+    .card-note { color: var(--muted); font-size: 0.82rem; font-weight: 500; }
+
+    /* ============================================================
+       2. EXPLODED VIEW 3D HARDWARE WORKBENCH
+       ============================================================ */
+    .workbench-shell {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(270px, 1fr);
+      gap: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
     }
 
-    .canvas-frame {
-      position: relative;
-      width: 100%;
-      background: #070b11;
-      border: 1px solid #1f2937;
-      border-radius: 10px;
-      overflow: hidden;
-    }
-
-    .canvas-frame canvas {
-      display: block;
-      width: 100%;
-      height: auto;
-    }
-
-    /* 3D CAD Viewer Container */
     .cad-stage {
       position: relative;
       width: 100%;
-      height: 390px;
-      background: radial-gradient(circle at 50% 45%, #111c2b 0%, #070b11 75%);
-      border: 1px solid #1f2937;
+      height: 410px;
+      background: radial-gradient(circle at 50% 42%, #132032 0%, #070b11 76%);
+      border: 1px solid #223042;
       border-radius: 10px;
       overflow: hidden;
       cursor: grab;
     }
 
-    .cad-stage:active {
-      cursor: grabbing;
-    }
-
-    .cad-stage canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
+    .cad-stage:active { cursor: grabbing; }
+    .cad-stage canvas { display: block; width: 100%; height: 100%; }
 
     .cad-status {
       position: absolute;
@@ -429,126 +718,169 @@
       text-align: center;
       padding: 16px;
       color: var(--accent);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.9rem;
-      background: rgba(7, 11, 17, 0.72);
-      pointer-events: none;
+      font-family: var(--mono);
+      font-size: 0.88rem;
+      background: rgba(7, 11, 17, 0.82);
+      z-index: 4;
     }
 
-    .cad-status.hidden {
-      display: none;
+    .cad-status.hidden { display: none; }
+
+    .cad-pins-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3;
+      overflow: hidden;
     }
+
+    .cad-pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.7);
+      background: rgba(8, 13, 20, 0.88);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+    }
+
+    .cad-pin span { color: var(--accent); }
+    .cad-pin:hover,
+    .cad-pin.active {
+      border-color: var(--green);
+      background: rgba(6, 38, 27, 0.94);
+      color: var(--green);
+      z-index: 5;
+    }
+    .cad-pin.active span { color: var(--green); }
+
+    .wb-side {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .explode-box {
+      background: #0b1017;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .explode-box label {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .explode-box label strong { color: var(--green); }
+    .explode-box input[type="range"] { width: 100%; accent-color: var(--green); cursor: pointer; }
+
+    .inspector-card {
+      background: #0b1017;
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 10px;
+      padding: 16px;
+      flex: 1;
+    }
+
+    .inspector-kicker {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--green);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 6px;
+    }
+
+    .inspector-card h3 { font-size: 1.04rem; margin-bottom: 8px; }
+    .inspector-card p { font-size: 0.88rem; color: var(--muted); margin-bottom: 12px; }
+
+    .spec-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: #cbd5e1;
+    }
+
+    .spec-list li {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 5px;
+      border-bottom: 1px dashed #1f2a38;
+    }
+
+    .spec-list li span:first-child { color: var(--muted); }
+    .spec-list li span:last-child { color: var(--accent); font-weight: 600; text-align: right; }
 
     .cad-toolbar {
       display: flex;
-      gap: 12px;
+      gap: 8px;
       flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 12px;
+    }
+
+    .cad-btn-group { display: flex; gap: 7px; flex-wrap: wrap; }
+
+    /* ============================================================
+       3. PHOSPHOR OSCILLOSCOPE & LIVE PID SANDBOX
+       ============================================================ */
+    .sandbox-shell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+
+    .scope-frame {
+      position: relative;
+      background: #04100a;
+      border: 1px solid #164e38;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: inset 0 0 32px rgba(16, 185, 129, 0.12);
+    }
+
+    .scope-frame canvas { display: block; width: 100%; height: auto; }
+
+    .scope-readout {
+      display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-top: 14px;
-    }
-
-    .cad-btn-group,
-    .cad-links {
-      display: flex;
-      gap: 10px;
       flex-wrap: wrap;
-      align-items: center;
-    }
-
-    .game-overlay {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
       gap: 10px;
-      background: rgba(7, 11, 17, 0.72);
-      backdrop-filter: blur(3px);
-      text-align: center;
-      padding: 16px;
+      padding: 8px 14px;
+      background: #030c08;
+      border-bottom: 1px solid #133c2c;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--green);
     }
 
-    .game-overlay.hidden {
-      display: none;
-    }
-
-    .game-overlay h3 {
-      font-size: 1.3rem;
-      color: var(--text);
-    }
-
-    .game-overlay p {
-      color: var(--muted);
-      font-size: 0.9rem;
-      max-width: 420px;
-    }
-
-    .action-btn {
-      cursor: pointer;
-      padding: 8px 16px;
-      border-radius: 8px;
-      border: 1px solid var(--accent);
-      background: var(--accent);
-      color: #090d13;
-      font-weight: 700;
-      font-size: 0.86rem;
-      transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
-    }
-
-    .action-btn:hover {
-      transform: translateY(-1px);
-      background: #7dd3fc;
-    }
-
-    .action-btn.secondary {
-      background: #0d1117;
-      color: var(--text);
-      border-color: var(--border);
-    }
-
-    .action-btn.secondary:hover {
-      border-color: var(--accent);
-      background: #161b22;
-    }
-
-    .action-btn.secondary.on {
-      background: var(--accent-soft);
-      color: var(--accent);
-      border-color: var(--accent);
-    }
-
-    .dpad {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 8px;
-      margin-top: 14px;
-      flex-wrap: wrap;
-    }
-
-    .dpad button {
-      cursor: pointer;
-      width: 44px;
-      height: 38px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #0d1117;
-      color: var(--accent);
-      font-weight: 700;
-      font-size: 1rem;
-    }
-
-    .dpad button:active {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-    }
-
-    /* Oscilloscope Controls */
-    .scope-controls {
+    .scope-controls-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
       gap: 14px;
       margin-top: 16px;
       padding-top: 16px;
@@ -558,172 +890,60 @@
     .ctrl-group label {
       display: flex;
       justify-content: space-between;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       color: var(--muted);
       margin-bottom: 6px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-family: var(--mono);
     }
 
-    .ctrl-group label strong {
-      color: var(--accent);
-    }
+    .ctrl-group label strong { color: var(--green); }
+    .ctrl-group input[type="range"] { width: 100%; accent-color: var(--green); cursor: pointer; }
 
-    .ctrl-group input[type="range"] {
-      width: 100%;
-      accent-color: var(--accent);
-      cursor: pointer;
-    }
-
-    .wave-btns {
+    .scope-actions {
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
-      margin-top: 12px;
+      align-items: center;
+      margin-top: 14px;
     }
 
-    /* Project Cards with Spotlight & 3D Tilt */
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(295px, 1fr));
-      gap: 18px;
-    }
-
-    .card {
-      position: relative;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 22px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      overflow: hidden;
-      backdrop-filter: blur(6px);
-      transform-style: preserve-3d;
-      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
-    }
-
-    .card::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(56, 189, 248, 0.14), transparent 65%);
-      opacity: 0;
-      transition: opacity 0.25s ease;
-      pointer-events: none;
-    }
-
-    .card:hover::before {
-      opacity: 1;
-    }
-
-    .card:hover {
-      border-color: var(--accent);
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
-    }
-
-    .card.hidden {
-      display: none;
-    }
-
-    .card-kicker {
-      display: inline-block;
-      font-size: 0.72rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
-      margin-bottom: 8px;
-      color: var(--accent);
-    }
-
-    .card-kicker.hw {
+    .action-btn {
+      cursor: pointer;
+      padding: 7px 14px;
+      border-radius: 7px;
+      border: 1px solid var(--green);
+      background: rgba(52, 211, 153, 0.16);
       color: var(--green);
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 0.8rem;
+      transition: all 0.15s ease;
     }
 
-    .card h3 {
-      font-size: 1.12rem;
-      margin-bottom: 8px;
+    .action-btn:hover { background: var(--green); color: #04100a; }
+
+    .action-btn.secondary {
+      border-color: var(--border);
+      background: #0b1017;
       color: var(--text);
     }
 
-    .card p {
-      color: var(--muted);
-      font-size: 0.92rem;
-      margin-bottom: 16px;
-    }
+    .action-btn.secondary:hover { border-color: var(--accent); color: var(--accent); background: #101823; }
+    .action-btn.secondary.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 
-    .tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 16px;
-    }
-
-    .tag {
-      font-size: 0.75rem;
-      font-weight: 500;
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: #1f2937;
-      color: #bae6fd;
-      border: 1px solid #2d3748;
-    }
-
-    .card-actions {
-      display: flex;
-      gap: 16px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
-
-    .card-link {
-      color: var(--accent);
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 0.9rem;
-      background: none;
-      border: none;
-      padding: 0;
-      cursor: pointer;
-      text-align: left;
-      font-family: inherit;
-    }
-
-    .card-link:hover {
-      text-decoration: underline;
-    }
-
-    .card-link.green {
-      color: var(--green);
-    }
-
-    .card-note {
-      color: var(--muted);
-      font-size: 0.84rem;
-      font-weight: 500;
-    }
-
-    /* Experience Timeline */
-    .timeline {
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
+    /* Experience, Certifications, Volunteering, Skills */
+    .timeline { display: flex; flex-direction: column; gap: 16px; }
 
     .exp-item {
       background: var(--surface);
       border: 1px solid var(--border);
       border-left: 3px solid var(--accent);
       border-radius: 10px;
-      padding: 20px 22px;
-      backdrop-filter: blur(6px);
-      transition: border-color 0.2s ease, transform 0.2s ease;
+      padding: 18px 22px;
+      transition: border-color 0.2s ease;
     }
 
-    .exp-item:hover {
-      border-left-color: var(--green);
-      transform: translateX(4px);
-    }
+    .exp-item:hover { border-left-color: var(--green); }
 
     .exp-top {
       display: flex;
@@ -734,102 +954,49 @@
       margin-bottom: 4px;
     }
 
-    .exp-role {
-      font-size: 1.08rem;
-      font-weight: 700;
-      color: var(--text);
-    }
+    .exp-role { font-size: 1.05rem; font-weight: 700; color: var(--text); }
+    .exp-date { font-size: 0.82rem; font-weight: 600; color: var(--accent); font-family: var(--mono); }
+    .exp-org { font-size: 0.9rem; color: var(--green); font-weight: 600; margin-bottom: 10px; }
+    .exp-list { padding-left: 18px; color: var(--muted); font-size: 0.9rem; }
+    .exp-list li { margin-bottom: 6px; }
 
-    .exp-date {
-      font-size: 0.84rem;
-      font-weight: 600;
-      color: var(--accent);
-    }
-
-    .exp-org {
-      font-size: 0.92rem;
-      color: var(--green);
-      font-weight: 600;
-      margin-bottom: 10px;
-    }
-
-    .exp-list {
-      padding-left: 18px;
-      color: var(--muted);
-      font-size: 0.92rem;
-    }
-
-    .exp-list li {
-      margin-bottom: 6px;
-    }
-
-    /* Certifications Grid */
     .cert-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-      gap: 16px;
+      gap: 14px;
     }
 
     .cert-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-top: 2px solid var(--accent);
-      border-radius: 12px;
-      padding: 18px 20px;
+      border-radius: 10px;
+      padding: 16px 18px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 10px;
-      backdrop-filter: blur(6px);
-      transition: transform 0.16s ease, border-color 0.16s ease;
+      gap: 8px;
     }
 
-    .cert-card:hover {
-      transform: translateY(-2px);
-      border-color: var(--accent);
-    }
-
-    .cert-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 10px;
-    }
-
-    .cert-card h3 {
-      font-size: 1rem;
-      color: var(--text);
-      line-height: 1.35;
-    }
-
+    .cert-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .cert-card h3 { font-size: 0.98rem; color: var(--text); line-height: 1.35; }
     .cert-date {
-      font-size: 0.78rem;
+      font-size: 0.74rem;
       font-weight: 600;
+      font-family: var(--mono);
       color: var(--accent);
       white-space: nowrap;
       padding: 2px 8px;
       border-radius: 999px;
       background: var(--accent-soft);
     }
+    .cert-org { font-size: 0.86rem; color: var(--green); font-weight: 600; }
+    .cert-meta { font-size: 0.76rem; color: var(--muted); font-family: var(--mono); word-break: break-all; }
 
-    .cert-org {
-      font-size: 0.88rem;
-      color: var(--green);
-      font-weight: 600;
-    }
-
-    .cert-meta {
-      font-size: 0.78rem;
-      color: var(--muted);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      word-break: break-all;
-    }
-
-    /* Volunteering Grid */
     .vol-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 16px;
+      gap: 14px;
     }
 
     .vol-card {
@@ -837,44 +1004,13 @@
       border: 1px solid var(--border);
       border-left: 3px solid var(--green);
       border-radius: 10px;
-      padding: 18px 20px;
-      backdrop-filter: blur(6px);
-      transition: transform 0.16s ease, border-color 0.16s ease;
+      padding: 16px 18px;
     }
 
-    .vol-card:hover {
-      transform: translateY(-2px);
-      border-left-color: var(--accent);
-    }
-
-    .vol-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 4px;
-    }
-
-    .vol-role {
-      font-size: 1rem;
-      font-weight: 700;
-      color: var(--text);
-    }
-
-    .vol-date {
-      font-size: 0.8rem;
-      font-weight: 600;
-      color: var(--accent);
-    }
-
-    .vol-org {
-      font-size: 0.88rem;
-      color: var(--green);
-      font-weight: 600;
-      margin-bottom: 8px;
-    }
-
+    .vol-top { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+    .vol-role { font-size: 0.98rem; font-weight: 700; color: var(--text); }
+    .vol-date { font-size: 0.78rem; font-weight: 600; color: var(--accent); font-family: var(--mono); }
+    .vol-org { font-size: 0.86rem; color: var(--green); font-weight: 600; margin-bottom: 8px; }
     .vol-cause {
       display: inline-block;
       font-size: 0.72rem;
@@ -885,351 +1021,224 @@
       padding: 2px 9px;
       border-radius: 999px;
     }
+    .vol-desc { margin-top: 8px; font-size: 0.86rem; color: var(--muted); }
 
-    .vol-desc {
-      margin-top: 10px;
-      font-size: 0.88rem;
-      color: var(--muted);
-    }
-
-    /* Skills Matrix */
     .skills-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 18px;
+      gap: 16px;
     }
 
     .skill-box {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 20px;
-      backdrop-filter: blur(6px);
+      border-radius: 10px;
+      padding: 18px;
     }
 
-    .skill-box h3 {
-      font-size: 1rem;
-      margin-bottom: 12px;
-      color: var(--accent);
-    }
-
-    .skill-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
+    .skill-box h3 { font-size: 0.98rem; margin-bottom: 12px; color: var(--accent); }
+    .skill-pills { display: flex; flex-wrap: wrap; gap: 8px; }
     .skill-pill {
-      font-size: 0.82rem;
-      padding: 5px 11px;
-      border-radius: 8px;
-      background: #0d1117;
+      font-size: 0.8rem;
+      font-family: var(--mono);
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: #0b1017;
       border: 1px solid var(--border);
       color: var(--text);
-      transition: border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
     }
 
-    .skill-pill:hover {
-      border-color: var(--accent);
-      color: var(--accent);
-      transform: translateY(-2px);
-    }
-
-    /* Floating Interactive Terminal */
-    .term-fab {
+    /* ============================================================
+       4. DUAL-BOOT SERIAL DEBUG MONITOR (115200 BAUD OVERLAY)
+       ============================================================ */
+    .serial-backdrop {
       position: fixed;
-      right: 22px;
-      bottom: 22px;
-      z-index: 70;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 11px 16px;
-      border-radius: 999px;
-      border: 1px solid var(--accent);
-      background: rgba(13, 17, 23, 0.94);
-      color: var(--accent);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-weight: 700;
-      font-size: 0.88rem;
-      box-shadow: 0 8px 26px rgba(56, 189, 248, 0.25);
-      transition: transform 0.16s ease, box-shadow 0.16s ease;
-    }
-
-    .term-fab:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 10px 30px rgba(56, 189, 248, 0.4);
-    }
-
-    .term-drawer {
-      position: fixed;
-      right: 22px;
-      bottom: 76px;
-      width: min(410px, calc(100vw - 32px));
-      z-index: 70;
-      background: #0a0f16;
-      border: 1px solid var(--accent);
-      border-radius: 12px;
-      overflow: hidden;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      inset: 0;
+      z-index: 90;
+      background: rgba(4, 8, 13, 0.78);
+      backdrop-filter: blur(5px);
       display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
     }
 
-    .term-drawer.open {
-      display: block;
+    .serial-backdrop.open { display: flex; }
+
+    .serial-window {
+      width: min(820px, 100%);
+      height: min(560px, 88vh);
+      background: #050a0e;
+      border: 1px solid var(--green);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75), 0 0 28px rgba(52, 211, 153, 0.14);
+      font-family: var(--mono);
     }
 
-    .term-head {
+    .serial-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 9px 14px;
-      background: #161b22;
-      border-bottom: 1px solid var(--border);
+      gap: 10px;
+      padding: 10px 16px;
+      background: #0c141d;
+      border-bottom: 1px solid #1e3240;
       font-size: 0.8rem;
-      color: var(--muted);
-    }
-
-    .term-close {
-      cursor: pointer;
-      background: none;
-      border: none;
-      color: var(--muted);
-      font-size: 1rem;
-      font-weight: 700;
-    }
-
-    .term-close:hover {
-      color: var(--text);
-    }
-
-    .term-out {
-      height: 210px;
-      overflow-y: auto;
-      padding: 12px 14px;
-      font-size: 0.8rem;
-      color: #d1d5db;
-      line-height: 1.5;
-    }
-
-    .term-out .cmd {
       color: var(--green);
     }
 
-    .term-out .info {
-      color: var(--accent);
+    .serial-bar-meta { color: var(--muted); font-size: 0.75rem; }
+
+    .serial-close {
+      cursor: pointer;
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 9px;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.76rem;
     }
 
-    .term-in-row {
+    .serial-close:hover { border-color: var(--green); color: var(--green); }
+
+    .serial-out {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      font-size: 0.82rem;
+      line-height: 1.55;
+      color: #d1fae5;
+      white-space: pre-wrap;
+    }
+
+    .s-cmd { color: #38bdf8; font-weight: 700; margin-top: 8px; }
+    .s-dim { color: #64748b; }
+    .s-warn { color: #f59e0b; }
+    .s-link { color: #38bdf8; text-decoration: underline; }
+
+    .serial-chips {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      padding: 9px 14px;
+      background: #081018;
+      border-top: 1px solid #182734;
+    }
+
+    .serial-input-row {
       display: flex;
       align-items: center;
       gap: 8px;
-      padding: 9px 14px;
-      border-top: 1px solid var(--border);
-      background: #0d1117;
+      padding: 10px 16px;
+      background: #0c141d;
+      border-top: 1px solid #1e3240;
     }
 
-    .term-prompt {
-      color: var(--green);
-      font-size: 0.82rem;
-      font-weight: 700;
-    }
+    .serial-prompt { color: var(--green); font-weight: 700; font-size: 0.84rem; }
 
-    .term-input {
+    .serial-input {
       flex: 1;
       background: transparent;
       border: none;
       outline: none;
-      color: var(--text);
-      font-family: inherit;
-      font-size: 0.82rem;
+      color: #ffffff;
+      font-family: var(--mono);
+      font-size: 0.84rem;
     }
 
-    /* Footer */
     footer {
       text-align: center;
       padding-top: 24px;
       border-top: 1px solid var(--border);
       color: var(--muted);
-      font-size: 0.88rem;
+      font-size: 0.86rem;
     }
 
-    footer a {
-      color: var(--accent);
-      text-decoration: none;
+    footer a { color: var(--accent); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+    @media (max-width: 860px) {
+      .workbench-shell { grid-template-columns: 1fr; }
+      .cad-stage { height: 340px; }
     }
 
-    footer a:hover {
-      text-decoration: underline;
-    }
-
-    @media (max-width: 720px) {
-      .nav-inner {
-        flex-direction: column;
-        align-items: flex-start;
-      }
-      .cad-stage {
-        height: 310px;
-      }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .trace-pulse, body.gerber-xray .card::after { animation: none; }
     }
   </style>
 </head>
 <body>
-  <canvas id="bg-canvas" aria-hidden="true"></canvas>
-
   <nav>
     <div class="nav-inner">
       <a class="brand" href="#">AHMED<span>.MONTASER</span></a>
       <div class="nav-links">
-        <a href="#playground">Lab Playground</a>
         <a href="#projects">Projects</a>
+        <a href="#workbench">3D Workbench</a>
+        <a href="#sandbox">PID &amp; Scope</a>
         <a href="#experience">Experience</a>
         <a href="#certifications">Certifications</a>
         <a href="#volunteering">Volunteering</a>
-        <a href="#skills">Skills</a>
-        <a href="#contact">Contact</a>
+      </div>
+      <div class="nav-switches">
+        <button class="hw-toggle" id="xray-toggle" type="button" aria-pressed="false" title="Toggle Gerber X-Ray PCB Layer">
+          <span class="led"></span>X-Ray Gerber
+        </button>
+        <button class="hw-toggle serial-btn" id="serial-toggle" type="button" title="Open Serial Debug Terminal (Hotkey: `)">
+          <span class="led"></span>Serial — 115200
+        </button>
       </div>
     </div>
   </nav>
 
-  <div class="wrap">
-    <header class="reveal visible">
-      <div class="status-pill">
-        <span class="status-dot"></span>
-        Junior Electrical Engineer @ A2TECH &bull; B.Eng. EE @ UTM
-      </div>
-      <h1>Ahmed Montaser</h1>
-      <div class="type-line">
-        <span id="typewriter">Electrical Engineering &bull; Robotics &bull; AI Integration</span><span class="cursor"></span>
-      </div>
-      <p class="bio">
-        Building mobile robotics hardware, custom KiCad PCBs, embedded firmware (ESP32, STM32, ROS 2),
-        and reliable AI/MCP integrations in Johor Bahru, Malaysia.
-      </p>
-      <div class="btns">
-        <a class="btn primary" href="https://github.com/vhmedofficial" target="_blank" rel="noopener">GitHub Profile</a>
-        <a class="btn" href="https://www.linkedin.com/in/vhmedofficial1/" target="_blank" rel="noopener">LinkedIn</a>
-        <a class="btn" href="./CV.pdf" target="_blank" rel="noopener">Download CV (PDF)</a>
-        <a class="btn" href="mailto:ahmedmontasermohamed@graduate.utm.my">Email Me</a>
+  <!-- 5. HERO WITH INTERACTIVE RAY-OPTICS & FRESNEL SANDBOX -->
+  <header class="hero" id="hero">
+    <canvas id="optics-canvas" aria-hidden="true"></canvas>
+
+    <div class="hero-content">
+      <div class="hero-card-veil">
+        <div class="status-pill">
+          <span class="status-dot"></span>
+          Junior Electrical Engineer @ A2TECH &bull; B.Eng. EE @ UTM
+        </div>
+        <h1>Ahmed Montaser</h1>
+        <div class="sub">Embedded Hardware &bull; Mobile Robotics (ROS 2) &bull; AI / MCP Integration</div>
+        <p class="bio">
+          Designing mobile robotics power &amp; sensor hardware, custom KiCad PCBs, ESP32/STM32 firmware,
+          optical fiber instrumentation, and hardened Python/FastAPI AI integrations in Johor Bahru, Malaysia.
+        </p>
+        <div class="btns">
+          <a class="btn primary" href="https://github.com/vhmedofficial" target="_blank" rel="noopener">GitHub Profile</a>
+          <a class="btn" href="https://www.linkedin.com/in/vhmedofficial1/" target="_blank" rel="noopener">LinkedIn</a>
+          <a class="btn" href="./CV.pdf" target="_blank" rel="noopener">Download CV (PDF)</a>
+          <a class="btn" href="mailto:ahmedmontasermohamed@graduate.utm.my">Email Me</a>
+        </div>
       </div>
 
-      <div class="telemetry-wrap">
-        <img
-          src="https://raw.githubusercontent.com/vhmedofficial/vhmedofficial/main/telemetry.svg"
-          alt="Ahmed Montaser Live Oscilloscope &amp; System Telemetry"
-          loading="lazy"
-        />
+      <div class="optics-bar" aria-label="Interactive Ray-Optics Controls">
+        <span>OPTICS PLAYGROUND &mdash; Drag the lens/prism in the background (Snell&rsquo;s Law + Fresnel)</span>
+        <div class="optics-controls">
+          <button class="chip-btn active" data-optic="prism" type="button">Prism</button>
+          <button class="chip-btn" data-optic="lens" type="button">Lens</button>
+          <button class="chip-btn" data-optic="fiber" type="button">Fiber Core</button>
+          <label style="display:inline-flex;align-items:center;gap:6px;">
+            n=<strong id="ior-val" style="color:var(--accent);">1.58</strong>
+            <input id="ior-slider" type="range" min="1.33" max="1.80" step="0.01" value="1.58" aria-label="Refractive Index" />
+          </label>
+        </div>
       </div>
-    </header>
+    </div>
+  </header>
 
-    <!-- INTERACTIVE LAB PLAYGROUND -->
-    <section id="playground" class="reveal">
+  <main class="wrap">
+    <!-- 1. FEATURED PROJECTS WITH LIVE PCB TRACE ROUTING -->
+    <section id="projects">
       <div class="section-head">
-        <h2>Interactive Lab Playground</h2>
-        <div class="filters" role="tablist" aria-label="Lab Playground Modes">
-          <button class="filter-btn active" data-lab="game" type="button">Snake Circuit Game</button>
-          <button class="filter-btn" data-lab="scope" type="button">Live Oscilloscope</button>
-          <button class="filter-btn" data-lab="cad" type="button">3D Drone Chassis</button>
-        </div>
-      </div>
-
-      <div class="lab-box">
-        <!-- GAME PANEL -->
-        <div class="lab-panel active" id="panel-game">
-          <div class="lab-top">
-            <p class="lab-desc">Collect glowing sensor packets to extend your PCB trace. Use <strong>Arrow Keys / WASD</strong> or the buttons below.</p>
-            <div class="hud">
-              <div class="hud-pill">SCORE: <span id="game-score">0</span></div>
-              <div class="hud-pill">BEST: <span id="game-best">0</span></div>
-            </div>
-          </div>
-
-          <div class="canvas-frame">
-            <canvas id="game-canvas" width="600" height="325"></canvas>
-            <div class="game-overlay" id="game-overlay">
-              <h3 id="game-title">Snake Circuit Runner</h3>
-              <p id="game-subtitle">Navigate the PCB grid, collect sensor packets (+10), and avoid short-circuiting into walls or your own trace.</p>
-              <button class="action-btn" id="game-start-btn" type="button">Start Run</button>
-            </div>
-          </div>
-
-          <div class="dpad" aria-label="Game controls">
-            <button type="button" data-dir="left" aria-label="Left">&larr;</button>
-            <button type="button" data-dir="up" aria-label="Up">&uarr;</button>
-            <button type="button" data-dir="down" aria-label="Down">&darr;</button>
-            <button type="button" data-dir="right" aria-label="Right">&rarr;</button>
-          </div>
-        </div>
-
-        <!-- OSCILLOSCOPE PANEL -->
-        <div class="lab-panel" id="panel-scope">
-          <div class="lab-top">
-            <p class="lab-desc">Real-time signal generator rendered on HTML5 Canvas. Adjust waveform, frequency, amplitude, and PWM duty cycle.</p>
-            <button class="action-btn secondary" id="scope-pause-btn" type="button">Freeze Trigger</button>
-          </div>
-
-          <div class="canvas-frame">
-            <canvas id="scope-canvas" width="840" height="240"></canvas>
-          </div>
-
-          <div class="wave-btns">
-            <button class="filter-btn active" data-wave="sine" type="button">Sine Wave</button>
-            <button class="filter-btn" data-wave="pwm" type="button">PWM Square</button>
-            <button class="filter-btn" data-wave="triangle" type="button">Triangle</button>
-            <button class="filter-btn" data-wave="sensor" type="button">OTDR / Noisy Signal</button>
-          </div>
-
-          <div class="scope-controls">
-            <div class="ctrl-group">
-              <label for="freq-slider">FREQUENCY <strong id="freq-val">2.0 kHz</strong></label>
-              <input id="freq-slider" type="range" min="1" max="10" step="0.5" value="2" />
-            </div>
-            <div class="ctrl-group">
-              <label for="amp-slider">AMPLITUDE <strong id="amp-val">3.3 Vpp</strong></label>
-              <input id="amp-slider" type="range" min="1" max="5" step="0.1" value="3.3" />
-            </div>
-            <div class="ctrl-group">
-              <label for="duty-slider">PWM DUTY <strong id="duty-val">40%</strong></label>
-              <input id="duty-slider" type="range" min="10" max="90" step="5" value="40" />
-            </div>
-          </div>
-        </div>
-
-        <!-- 3D DRONE CHASSIS CAD PANEL -->
-        <div class="lab-panel" id="panel-cad">
-          <div class="lab-top">
-            <p class="lab-desc">Interactive Three.js STL viewer of my 3D-printed <strong>Sky-Racer Micro-Quadcopter Chassis</strong>. Drag to orbit, scroll to zoom, right-click to pan.</p>
-            <div class="hud">
-              <div class="hud-pill">FILE: <span>drone-chassis.STL</span></div>
-            </div>
-          </div>
-
-          <div class="cad-stage" id="cad-stage">
-            <div class="cad-status" id="cad-status">Loading 3D STL geometry...</div>
-          </div>
-
-          <div class="cad-toolbar">
-            <div class="cad-btn-group">
-              <button class="action-btn secondary" id="cad-wire-btn" type="button">Wireframe: Off</button>
-              <button class="action-btn secondary on" id="cad-spin-btn" type="button">Auto-Spin: On</button>
-              <button class="action-btn secondary" id="cad-flip-btn" type="button">Rotate 90&deg;</button>
-              <button class="action-btn secondary" id="cad-reset-btn" type="button">Reset View</button>
-            </div>
-            <div class="cad-links">
-              <a class="card-link green" href="https://github.com/vhmedofficial/sky-racer-drone" target="_blank" rel="noopener">View Firmware Repo &rarr;</a>
-              <a class="card-link" href="./drone-chassis.STL" download>Download STL &darr;</a>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- PROJECTS -->
-    <section id="projects" class="reveal">
-      <div class="section-head">
-        <h2>Featured Projects</h2>
+        <h2>Featured Projects <span class="sec-tag">PCB BUS ACTIVE</span></h2>
         <div class="filters" role="tablist" aria-label="Filter projects">
           <button class="filter-btn active" data-filter="all" type="button">All (11)</button>
           <button class="filter-btn" data-filter="hardware" type="button">Hardware &amp; Robotics (6)</button>
@@ -1237,151 +1246,336 @@
         </div>
       </div>
 
-      <div class="grid" id="project-grid">
-        <!-- AI & APIs -->
-        <article class="card" data-category="ai">
-          <div>
-            <span class="card-kicker">AI &amp; APIs</span>
-            <h3>Reliable Read-Only MCP Server</h3>
-            <p>Hardened SQLite-backed MCP server (Python SDK v2) with driver-level read-only enforcement (mode=ro, PRAGMA query_only=ON), Pydantic v2 validation, rate limiting, JSON logs, and GitHub Actions CI.</p>
-            <div class="tags">
-              <span class="tag">Python</span><span class="tag">MCP SDK v2</span><span class="tag">SQLite</span><span class="tag">Pydantic</span><span class="tag">CI</span>
-            </div>
-          </div>
-          <a class="card-link" href="https://github.com/vhmedofficial/reliable-mcp-server" target="_blank" rel="noopener">View Repository &rarr;</a>
-        </article>
+      <div class="projects-board" id="projects-board">
+        <div class="skill-bus" id="skill-bus" aria-label="Hover or click a skill to route PCB traces">
+          <span class="bus-label">SIGNAL BUS &gt;</span>
+          <button class="skill-node active" data-skill="all" type="button">ALL NETS</button>
+          <button class="skill-node" data-skill="kicad" type="button">KiCad PCB</button>
+          <button class="skill-node" data-skill="esp32" type="button">ESP32</button>
+          <button class="skill-node" data-skill="stm32" type="button">STM32</button>
+          <button class="skill-node" data-skill="ros2" type="button">ROS 2</button>
+          <button class="skill-node" data-skill="otdr" type="button">OTDR / Optics</button>
+          <button class="skill-node" data-skill="python" type="button">Python / FastAPI</button>
+          <button class="skill-node" data-skill="ai" type="button">Gemini / MCP</button>
+        </div>
 
-        <article class="card" data-category="ai">
-          <div>
-            <span class="card-kicker">AI &amp; APIs</span>
-            <h3>AI Integration Architecture</h3>
-            <p>Zero-trust integration blueprint and Mermaid diagrams covering OIDC/MFA SSO, least-privilege scopes, DLP/PII redaction, and append-only audit logs across 5 business tools.</p>
-            <div class="tags">
-              <span class="tag">Architecture</span><span class="tag">Zero-Trust</span><span class="tag">Mermaid</span><span class="tag">DLP</span>
-            </div>
-          </div>
-          <a class="card-link" href="https://github.com/vhmedofficial/ai-integration-architecture" target="_blank" rel="noopener">View Repository &rarr;</a>
-        </article>
+        <svg class="pcb-traces-svg" id="pcb-traces-svg" aria-hidden="true"></svg>
 
-        <article class="card" data-category="ai">
-          <div>
-            <span class="card-kicker">AI &amp; APIs</span>
-            <h3>AI Business Data Assistant</h3>
-            <p>5-endpoint FastAPI product catalog with Swagger UI integrated with Google Gemini function calling for live pricing, inventory checks, and multi-item order calculations.</p>
-            <div class="tags">
-              <span class="tag">FastAPI</span><span class="tag">Google Gemini</span><span class="tag">Function Calling</span><span class="tag">REST API</span>
+        <div class="grid" id="project-grid">
+          <article class="card" data-category="ai" data-skills="python,ai">
+            <div>
+              <div class="ic-head">
+                <span class="ic-ref">U1 &bull; MCP-SRV</span>
+                <div class="via-group"><span class="via-pad"></span><span class="via-pad"></span></div>
+              </div>
+              <span class="card-kicker">AI &amp; APIs</span>
+              <h3>Reliable Read-Only MCP Server</h3>
+              <p>Hardened SQLite-backed MCP server (Python SDK v2) with driver-level read-only enforcement (mode=ro, PRAGMA query_only=ON), Pydantic v2 validation, rate limiting, JSON logs, and GitHub Actions CI.</p>
+              <div class="tags">
+                <span class="tag">Python</span><span class="tag">MCP SDK v2</span><span class="tag">SQLite</span><span class="tag">Pydantic</span><span class="tag">CI</span>
+              </div>
             </div>
-          </div>
-          <a class="card-link" href="https://github.com/vhmedofficial/ai-business-data-api" target="_blank" rel="noopener">View Repository &rarr;</a>
-        </article>
+            <a class="card-link" href="https://github.com/vhmedofficial/reliable-mcp-server" target="_blank" rel="noopener">View Repository &rarr;</a>
+          </article>
 
-        <!-- Hardware & Robotics -->
-        <article class="card" data-category="hardware">
-          <div>
-            <span class="card-kicker hw">Hardware &amp; Robotics</span>
-            <h3>A2Bot Educational ROS 2 Fleet</h3>
-            <p>Architected a dual-compute mobile robot (Raspberry Pi 4 running ROS 2 Humble + Arduino Nano), 12V-to-5V power network, LiDAR/IMU/camera integration, KiCad schematics, BOM, and wiring harnesses for 15 units.</p>
-            <div class="tags">
-              <span class="tag">ROS 2</span><span class="tag">Raspberry Pi 4</span><span class="tag">Arduino Nano</span><span class="tag">KiCad</span>
+          <article class="card" data-category="hardware" data-skills="esp32,kicad">
+            <div>
+              <div class="ic-head">
+                <span class="ic-ref">U2 &bull; UAV-S3</span>
+                <div class="via-group"><span class="via-pad"></span><span class="via-pad"></span></div>
+              </div>
+              <span class="card-kicker hw">Hardware &amp; Embedded</span>
+              <h3>Sky-Racer Micro-Quadcopter</h3>
+              <p>Micro-quadcopter built with a Seeed Studio XIAO ESP32-S3 (drone), ESP32-C3 Super Mini (ESP-NOW controller), custom KiCad PCB with 5V boost converter, trimmed 3D-printed frame (109g &rarr; 98g), and Betaflight PID tuning.</p>
+              <div class="tags">
+                <span class="tag">ESP32-S3</span><span class="tag">ESP32-C3</span><span class="tag">KiCad PCB</span><span class="tag">Betaflight</span>
+              </div>
             </div>
-          </div>
-          <span class="card-note">Industrial Engineering Deliverable &bull; A2TECH</span>
-        </article>
-
-        <article class="card" data-category="hardware">
-          <div>
-            <span class="card-kicker hw">Integrated Design Project &bull; IoT</span>
-            <h3>Smart Ventilation System in an Enclosed Space</h3>
-            <p>Designed the electrical schematic and custom KiCad PCB for an IoT ventilation system isolating high-current MOSFET fan drivers from ESP32 logic, with LM2596 5V regulation, vibration-resistant 20 AWG wiring protecting BME680 airflow sensing, and a fail-safe 6V solar + CN3304 BMS hybrid power stage.</p>
-            <div class="tags">
-              <span class="tag">ESP32</span><span class="tag">KiCad PCB</span><span class="tag">BME680</span><span class="tag">MOSFET Drivers</span><span class="tag">LM2596</span><span class="tag">Solar / CN3304 BMS</span>
+            <div class="card-actions">
+              <button class="card-link green" id="inspect-drone-btn" type="button">Explode 3D Assembly &rarr;</button>
+              <a class="card-link" href="https://github.com/vhmedofficial/sky-racer-drone" target="_blank" rel="noopener">View Firmware &rarr;</a>
             </div>
-          </div>
-          <span class="card-note">Integrated Design Project &bull; UTM (Mar 2026 &ndash; Jun 2026)</span>
-        </article>
+          </article>
 
-        <article class="card" data-category="hardware">
-          <div>
-            <span class="card-kicker hw">Hardware &amp; Photonics</span>
-            <h3>Optical Fiber Refractive Index Sensor (FYP)</h3>
-            <p>Final Year Project at UTM developing a Fresnel reflection-based optical fiber sensor system with an OTDR to measure high refractive index (1.46&ndash;1.8) oil-based liquids.</p>
-            <div class="tags">
-              <span class="tag">OTDR</span><span class="tag">Fiber Optics</span><span class="tag">MATLAB</span><span class="tag">Fresnel Reflection</span>
+          <article class="card" data-category="hardware" data-skills="ros2,kicad">
+            <div>
+              <div class="ic-head">
+                <span class="ic-ref">U3 &bull; A2BOT-15</span>
+                <div class="via-group"><span class="via-pad"></span><span class="via-pad"></span></div>
+              </div>
+              <span class="card-kicker hw">Hardware &amp; Robotics</span>
+              <h3>A2Bot Educational ROS 2 Fleet</h3>
+              <p>Architected a dual-compute mobile robot (Raspberry Pi 4 running ROS 2 Humble + Arduino Nano), 12V-to-5V power network, LiDAR/IMU/camera integration, KiCad schematics, BOM, and wiring harnesses for 15 units.</p>
+              <div class="tags">
+                <span class="tag">ROS 2</span><span class="tag">Raspberry Pi 4</span><span class="tag">Arduino Nano</span><span class="tag">KiCad</span>
+              </div>
             </div>
-          </div>
-          <span class="card-note">Final Year Project &bull; Universiti Teknologi Malaysia</span>
-        </article>
+            <span class="card-note">Industrial Engineering Deliverable &bull; A2TECH</span>
+          </article>
 
-        <article class="card" data-category="hardware">
-          <div>
-            <span class="card-kicker hw">Hardware &amp; Embedded</span>
-            <h3>Sky-Racer Micro-Quadcopter</h3>
-            <p>Built a micro-quadcopter with a Seeed Studio ESP32-S3 (drone), ESP32-C3 Super Mini (controller), custom KiCad PCB with 5V boost converter, trimmed 3D-printed frame (109g &rarr; 98g), and Betaflight PID tuning.</p>
-            <div class="tags">
-              <span class="tag">ESP32-S3</span><span class="tag">ESP32-C3</span><span class="tag">KiCad PCB</span><span class="tag">Betaflight</span>
+          <article class="card" data-category="hardware" data-skills="esp32,kicad">
+            <div>
+              <div class="ic-head">
+                <span class="ic-ref">U4 &bull; IDP-VENT</span>
+                <div class="via-group"><span class="via-pad"></span><span class="via-pad"></span></div>
+              </div>
+              <span class="card-kicker hw">Integrated Design Project &bull; IoT</span>
+              <h3>Smart Ventilation System in an Enclosed Space</h3>
+              <p>Designed the electrical schematic and custom KiCad PCB isolating high-current MOSFET fan drivers from ESP32 logic, with LM2596 5V regulation, vibration-resistant 20 AWG wiring protecting BME680 airflow sensing, and a 6V solar + CN3304 BMS hybrid power stage.</p>
+              <div class="tags">
+                <span class="tag">ESP32</span><span class="tag">KiCad PCB</span><span class="tag">BME680</span><span class="tag">MOSFET Drivers</span><span class="tag">LM2596</span><span class="tag">CN3304 BMS</span>
+              </div>
             </div>
-          </div>
-          <div class="card-actions">
-            <button class="card-link green" id="inspect-drone-btn" type="button">Inspect 3D Chassis &rarr;</button>
-            <a class="card-link" href="https://github.com/vhmedofficial/sky-racer-drone" target="_blank" rel="noopener">View Firmware &rarr;</a>
-          </div>
-        </article>
+            <span class="card-note">Integrated Design Project &bull; UTM (Mar 2026 &ndash; Jun 2026)</span>
+          </article>
 
-        <article class="card" data-category="hardware">
-          <div>
-            <span class="card-kicker hw">Hardware &amp; PCB</span>
-            <h3>24V Magnetic Sensor Board for AMR</h3>
-            <p>Custom 24V KiCad PCB designed for industrial Autonomous Mobile Robot (AMR) magnetic line-following navigation with a PIC18F46K22, 16-channel Hall sensor array, LM2596 24V-to-5V regulator, and isolated MAX485 RS485 Modbus RTU link.</p>
-            <div class="tags">
-              <span class="tag">KiCad</span><span class="tag">24V Industrial</span><span class="tag">PIC18F</span><span class="tag">RS485 Modbus</span>
+          <article class="card" data-category="hardware" data-skills="otdr">
+            <div>
+              <div class="ic-head">
+                <span class="ic-ref">U5 &bull; FYP-OTDR</span>
+                <div class="via-group"><span class="via-pad"></span><span class="via-pad"></span></div>
+              </div>
+              <span class="card-kicker hw">Hardware &amp; Photonics</span>
+              <h3>Optical Fiber Refractive Index Sensor (FYP)</h3>
+              <p>Final Year Project at UTM developing an OTDR-based Fresnel reflection optical fiber sensor system measuring high refractive index (1.46&ndash;1.80) oil-based liquids using a two-layer normal-incidence optical reflection model.</p>
+              <div class="tags">
+                <span class="tag">OTDR</span><span class="tag">Fiber Optics</span><span class="tag">MATLAB</span><span class="tag">Fresnel Reflection</span>
+              </div>
             </div>
-          </div>
-          <span class="card-note">Custom Hardware Project &bull; UTM (May 2026)</span>
-        </article>
+            <span class="card-note">Final Year Project &bull; Universiti Teknologi Malaysia</span>
+          </article>
 
-     <article class="card" data-category="hardware">
-  <div>
-    <span class="card-kicker hw">Hardware &amp; Embedded</span>
-    <h3>ROBOCON Autocar Challenge Robot</h3>
-    <p>Individual build on a custom-soldered protoboard featuring an STM32F103C8T6 Blue Pill, 100 Hz PD autonomous line-following (LM324N), Bluetooth RC &amp; servo control (HC-06), and an L293D dual H-bridge driver.</p>
-    <div class="tags">
-      <span class="tag">STM32 HAL</span><span class="tag">Embedded C</span><span class="tag">HC-06</span><span class="tag">L293D</span><span class="tag">LM324N</span>
-    </div>
-  </div>
-  <div class="card-actions">
-    <a class="card-link" href="https://github.com/vhmedofficial/stm32-autocar" target="_blank" rel="noopener">View Repository &rarr;</a>
-    <a class="card-link green" href="https://github.com/vhmedofficial/stm32-autocar/blob/main/docs/schematic.pdf" target="_blank" rel="noopener">Schematic PDF &rarr;</a>
-  </div>
-</article>
-
-        <article class="card" data-category="ai">
-          <div>
-            <span class="card-kicker">AI &amp; APIs</span>
-            <h3>Content Automation Bot</h3>
-            <p>Automated RSS-to-content workflow powered by n8n, Google Gemini, and Telegram that monitors feeds, drafts 3 social captions, and routes them for approval.</p>
-            <div class="tags">
-              <span class="tag">n8n</span><span class="tag">Google Gemini</span><span class="tag">Telegram Bot</span><span class="tag">Automation</span>
+          <article class="card" data-category="ai" data-skills="ai">
+            <div>
+              <div class="ic-head">
+                <span class="ic-ref">U6 &bull; ZERO-TR</span>
+                <div class="via-group"><span class="via-pad"></span><span class="via-pad"></span></div>
+              </div>
+              <span class="card-kicker">AI &amp; APIs</span>
+              <h3>AI Integration Architecture</h3>
+              <p>Zero-trust integration blueprint and Mermaid diagrams covering OIDC/MFA SSO, least-privilege scopes, DLP/PII redaction, and append-only audit logs across 5 business tools.</p>
+              <div class="tags">
+                <span class="tag">Architecture</span><span class="tag">Zero-Trust</span><span class="tag">Mermaid</span><span class="tag">DLP</span>
+              </div>
             </div>
-          </div>
-          <a class="card-link" href="https://github.com/vhmedofficial/content-automation-bot" target="_blank" rel="noopener">View Repository &rarr;</a>
-        </article>
+            <a class="card-link" href="https://github.com/vhmedofficial/ai-integration-architecture" target="_blank" rel="noopener">View Repository &rarr;</a>
+          </article>
 
-        <article class="card" data-category="ai">
-          <div>
-            <span class="card-kicker">AI &amp; APIs</span>
-            <h3>Solar Drone Telemetry API</h3>
-            <p>Documented Postman API collection integrating Open-Meteo for real-time solar irradiance monitoring and UAV flight safety telemetry checks.</p>
-            <div class="tags">
-              <span class="tag">Postman</span><span class="tag">UAV Telemetry</span><span class="tag">Open-Meteo</span><span class="tag">REST API</span>
+          <article class="card" data-category="ai" data-skills="python,ai">
+            <div>
+              <div class="ic-head">
+                <span class="ic-ref">U7 &bull; FAST-AI</span>
+                <div class="via-group"><span class="via-pad"></span><span class="via-pad"></span></div>
+              </div>
+              <span class="card-kicker">AI &amp; APIs</span>
+              <h3>AI Business Data Assistant</h3>
+              <p>5-endpoint FastAPI product catalog with Swagger UI integrated with Google Gemini function calling for live pricing, inventory checks, and multi-item order calculations.</p>
+              <div class="tags">
+                <span class="tag">FastAPI</span><span class="tag">Google Gemini</span><span class="tag">Function Calling</span><span class="tag">REST API</span>
+              </div>
             </div>
-          </div>
-          <a class="card-link" href="https://github.com/vhmedofficial/solar-drone-telemetry-api" target="_blank" rel="noopener">View Repository &rarr;</a>
-        </article>
+            <a class="card-link" href="https://github.com/vhmedofficial/ai-business-data-api" target="_blank" rel="noopener">View Repository &rarr;</a>
+          </article>
+
+          <article class="card" data-category="hardware" data-skills="kicad,ros2">
+            <div>
+              <div class="ic-head">
+                <span class="ic-ref">U8 &bull; AMR-24V</span>
+                <div class="via-group"><span class="via-pad"></span><span class="via-pad"></span></div>
+              </div>
+              <span class="card-kicker hw">Hardware &amp; PCB</span>
+              <h3>24V Magnetic Sensor Board for AMR</h3>
+              <p>Custom 24V KiCad PCB for industrial Autonomous Mobile Robot (AMR) magnetic line-following navigation with a PIC18F46K22, 16-channel Hall sensor array, LM2596 24V-to-5V regulator, and isolated MAX485 RS485 Modbus RTU link.</p>
+              <div class="tags">
+                <span class="tag">KiCad</span><span class="tag">24V Industrial</span><span class="tag">PIC18F</span><span class="tag">RS485 Modbus</span>
+              </div>
+            </div>
+            <span class="card-note">Custom Hardware Project &bull; UTM (May 2026)</span>
+          </article>
+
+          <article class="card" data-category="hardware" data-skills="stm32,kicad">
+            <div>
+              <div class="ic-head">
+                <span class="ic-ref">U9 &bull; STM32-CAR</span>
+                <div class="via-group"><span class="via-pad"></span><span class="via-pad"></span></div>
+              </div>
+              <span class="card-kicker hw">Hardware &amp; Embedded</span>
+              <h3>ROBOCON Autocar Challenge Robot</h3>
+              <p>Individual build featuring an STM32 Blue Pill, autonomous line tracking, Bluetooth (HC-06) servo-arm control, and custom zero-jumper L293D/LM324N driver PCBs.</p>
+              <div class="tags">
+                <span class="tag">STM32</span><span class="tag">Embedded C</span><span class="tag">HC-06</span><span class="tag">L293D / LM324N</span>
+              </div>
+            </div>
+            <span class="card-note">Individual Hardware Build &bull; UTM</span>
+          </article>
+
+          <article class="card" data-category="ai" data-skills="ai">
+            <div>
+              <div class="ic-head">
+                <span class="ic-ref">U10 &bull; N8N-BOT</span>
+                <div class="via-group"><span class="via-pad"></span><span class="via-pad"></span></div>
+              </div>
+              <span class="card-kicker">AI &amp; APIs</span>
+              <h3>Content Automation Bot</h3>
+              <p>Automated RSS-to-content workflow powered by n8n, Google Gemini, and Telegram that monitors feeds, drafts 3 social captions, and routes them for approval.</p>
+              <div class="tags">
+                <span class="tag">n8n</span><span class="tag">Google Gemini</span><span class="tag">Telegram Bot</span><span class="tag">Automation</span>
+              </div>
+            </div>
+            <a class="card-link" href="https://github.com/vhmedofficial/content-automation-bot" target="_blank" rel="noopener">View Repository &rarr;</a>
+          </article>
+
+          <article class="card" data-category="ai" data-skills="python">
+            <div>
+              <div class="ic-head">
+                <span class="ic-ref">U11 &bull; UAV-API</span>
+                <div class="via-group"><span class="via-pad"></span><span class="via-pad"></span></div>
+              </div>
+              <span class="card-kicker">AI &amp; APIs</span>
+              <h3>Solar Drone Telemetry API</h3>
+              <p>Documented Postman API collection integrating Open-Meteo for real-time solar irradiance monitoring and UAV flight safety telemetry checks.</p>
+              <div class="tags">
+                <span class="tag">Postman</span><span class="tag">UAV Telemetry</span><span class="tag">Open-Meteo</span><span class="tag">REST API</span>
+              </div>
+            </div>
+            <a class="card-link" href="https://github.com/vhmedofficial/solar-drone-telemetry-api" target="_blank" rel="noopener">View Repository &rarr;</a>
+          </article>
+        </div>
       </div>
     </section>
 
-    <!-- EXPERIENCE -->
-    <section id="experience" class="reveal">
+    <!-- 2. EXPLODED VIEW 3D HARDWARE WORKBENCH -->
+    <section id="workbench">
+      <div class="section-head">
+        <h2>3D Hardware Workbench <span class="sec-tag">EXPLODED VIEW</span></h2>
+        <span class="section-sub">Sky-Racer ESP32-S3 Micro-Quadcopter &bull; Lazy-Loaded Three.js</span>
+      </div>
+
+      <div class="workbench-shell">
+        <div>
+          <div class="cad-stage" id="cad-stage">
+            <div class="cad-status" id="cad-status">Initializing 3D Workbench on scroll...</div>
+            <div class="cad-pins-layer" id="cad-pins-layer"></div>
+          </div>
+          <div class="cad-toolbar">
+            <div class="cad-btn-group">
+              <button class="action-btn secondary" id="cad-wire-btn" type="button">Wireframe: Off</button>
+              <button class="action-btn secondary on" id="cad-spin-btn" type="button">Auto-Spin: On</button>
+              <button class="action-btn secondary" id="cad-flip-btn" type="button">Rotate 90&deg;</button>
+              <button class="action-btn secondary" id="cad-reset-btn" type="button">Reset View</button>
+            </div>
+            <div class="cad-btn-group">
+              <a class="card-link green" href="https://github.com/vhmedofficial/sky-racer-drone" target="_blank" rel="noopener">Firmware Repo &rarr;</a>
+              <a class="card-link" href="./drone-chassis.STL" download>STL &darr;</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="wb-side">
+          <div class="explode-box">
+            <label for="explode-slider">
+              EXPLODE ASSEMBLY <strong id="explode-val">0%</strong>
+            </label>
+            <input id="explode-slider" type="range" min="0" max="100" step="1" value="0" />
+            <div style="display:flex;gap:8px;margin-top:10px;">
+              <button class="chip-btn" id="explode-collapse-btn" type="button">Assembled (0%)</button>
+              <button class="chip-btn" id="explode-full-btn" type="button">Exploded (85%)</button>
+            </div>
+          </div>
+
+          <div class="inspector-card" id="inspector-card">
+            <div class="inspector-kicker" id="insp-kicker">SUB-ASSEMBLY 01 &bull; AIRFRAME</div>
+            <h3 id="insp-title">3D-Printed Micro-Quad Chassis (STL)</h3>
+            <p id="insp-desc">Custom SolidWorks airframe printed on Bambu Lab and hand-trimmed post-print to shave 11g off all-up weight while preserving arm stiffness for PID stability.</p>
+            <ul class="spec-list" id="insp-specs">
+              <li><span>Trimmed Mass</span><span>109g &rarr; 98g (-10.1%)</span></li>
+              <li><span>CAD Source</span><span>SolidWorks &rarr; drone-chassis.STL</span></li>
+              <li><span>Recognition</span><span>Top Token Award (UTM)</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. INTERACTIVE OSCILLOSCOPE & LIVE PID SANDBOX -->
+    <section id="sandbox">
+      <div class="section-head">
+        <h2>Oscilloscope &amp; Live PID Sandbox <span class="sec-tag">60 FPS CANVAS</span></h2>
+        <div class="filters" role="tablist" aria-label="Oscilloscope Modes">
+          <button class="filter-btn active" data-scope-mode="pid" type="button">PID Drone Stabilizer</button>
+          <button class="filter-btn" data-scope-mode="pwm" type="button">PWM Motor Drive</button>
+          <button class="filter-btn" data-scope-mode="adc" type="button">Noisy ADC / OTDR</button>
+        </div>
+      </div>
+
+      <div class="sandbox-shell">
+        <div class="scope-frame">
+          <div class="scope-readout">
+            <span id="scope-mode-label">CH1: PID PITCH RESPONSE &nbsp;|&nbsp; SETPOINT: 0.0&deg;</span>
+            <span id="scope-metrics">ERR: 0.00&deg; &nbsp;|&nbsp; OVERSHOOT: 0.0%</span>
+          </div>
+          <canvas id="scope-canvas" width="960" height="270"></canvas>
+        </div>
+
+        <!-- PID CONTROLS -->
+        <div id="ctrl-pid">
+          <div class="scope-controls-grid">
+            <div class="ctrl-group">
+              <label for="kp-slider">Kp (Proportional) <strong id="kp-val">3.6</strong></label>
+              <input id="kp-slider" type="range" min="0.2" max="12" step="0.2" value="3.6" />
+            </div>
+            <div class="ctrl-group">
+              <label for="ki-slider">Ki (Integral) <strong id="ki-val">0.4</strong></label>
+              <input id="ki-slider" type="range" min="0" max="4" step="0.1" value="0.4" />
+            </div>
+            <div class="ctrl-group">
+              <label for="kd-slider">Kd (Derivative) <strong id="kd-val">1.8</strong></label>
+              <input id="kd-slider" type="range" min="0" max="5" step="0.1" value="1.8" />
+            </div>
+          </div>
+          <div class="scope-actions">
+            <button class="action-btn" id="pid-gust-btn" type="button">Inject Wind Gust (+35&deg;)</button>
+            <button class="action-btn secondary" id="pid-tuned-btn" type="button">Preset: Tuned</button>
+            <button class="action-btn secondary" id="pid-osc-btn" type="button">Preset: Wild Oscillation</button>
+            <button class="action-btn secondary" id="pid-slow-btn" type="button">Preset: Overdamped</button>
+          </div>
+        </div>
+
+        <!-- PWM CONTROLS -->
+        <div id="ctrl-pwm" style="display:none;">
+          <div class="scope-controls-grid">
+            <div class="ctrl-group">
+              <label for="pwm-freq-slider">MOSFET SWITCHING FREQ <strong id="pwm-freq-val">4.0 kHz</strong></label>
+              <input id="pwm-freq-slider" type="range" min="1" max="12" step="0.5" value="4" />
+            </div>
+            <div class="ctrl-group">
+              <label for="pwm-duty-slider">PWM DUTY CYCLE <strong id="pwm-duty-val">45%</strong></label>
+              <input id="pwm-duty-slider" type="range" min="5" max="95" step="5" value="45" />
+            </div>
+          </div>
+        </div>
+
+        <!-- ADC / OTDR CONTROLS -->
+        <div id="ctrl-adc" style="display:none;">
+          <div class="scope-controls-grid">
+            <div class="ctrl-group">
+              <label for="adc-noise-slider">SENSOR NOISE FLOOR <strong id="adc-noise-val">38%</strong></label>
+              <input id="adc-noise-slider" type="range" min="5" max="85" step="5" value="38" />
+            </div>
+            <div class="ctrl-group">
+              <label for="adc-alpha-slider">LOW-PASS ALPHA <strong id="adc-alpha-val">0.18</strong></label>
+              <input id="adc-alpha-slider" type="range" min="0.05" max="0.60" step="0.01" value="0.18" />
+            </div>
+          </div>
+          <div class="scope-actions">
+            <button class="action-btn" id="adc-filter-btn" type="button">Noise Filter: ON</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EXPERIENCE & EDUCATION -->
+    <section id="experience">
       <div class="section-head">
         <h2>Experience &amp; Education</h2>
       </div>
@@ -1428,7 +1622,7 @@
         <div class="exp-item">
           <div class="exp-top">
             <div class="exp-role">B.Eng. in Electrical Engineering</div>
-            <div class="exp-date">Expected Graduation Feb 2028</div>
+            <div class="exp-date">Expected Graduation: Feb 2028</div>
           </div>
           <div class="exp-org">Universiti Teknologi Malaysia (UTM) &bull; Skudai, Johor</div>
           <ul class="exp-list">
@@ -1440,223 +1634,48 @@
     </section>
 
     <!-- LICENSES & CERTIFICATIONS -->
-    <section id="certifications" class="reveal">
+    <section id="certifications">
       <div class="section-head">
         <h2>Licenses &amp; Certifications</h2>
         <span class="section-sub">12 Verified Credentials &amp; Trainings</span>
       </div>
 
       <div class="cert-grid">
-        <div class="cert-card">
-          <div>
-            <div class="cert-top">
-              <h3>Sky-Racer Drone Workshop</h3>
-              <span class="cert-date">May 2026</span>
-            </div>
-            <div class="cert-org">Universiti Teknologi Malaysia</div>
-          </div>
-          <div class="cert-meta">Skills: Drones &bull; Top Token Award</div>
-        </div>
-
-        <div class="cert-card">
-          <div>
-            <div class="cert-top">
-              <h3>GMI Business Mentorship</h3>
-              <span class="cert-date">Apr 2026</span>
-            </div>
-            <div class="cert-org">Global Mentorship Initiative</div>
-          </div>
-          <div class="cert-meta">ID: a7c43e3c-b2a8-4579-975e-1523640fbc7f</div>
-        </div>
-
-        <div class="cert-card">
-          <div>
-            <div class="cert-top">
-              <h3>ASEM Chip Start Program</h3>
-              <span class="cert-date">Mar 2026</span>
-            </div>
-            <div class="cert-org">Advanced Semiconductor Academy of Malaysia (ASEM)</div>
-          </div>
-          <div class="cert-meta">Semiconductor &amp; IC Fundamentals</div>
-        </div>
-
-        <div class="cert-card">
-          <div>
-            <div class="cert-top">
-              <h3>Introduction to IoT</h3>
-              <span class="cert-date">Feb 2026</span>
-            </div>
-            <div class="cert-org">Cisco</div>
-          </div>
-          <div class="cert-meta">Connected Hardware &amp; Sensors</div>
-        </div>
-
-        <div class="cert-card">
-          <div>
-            <div class="cert-top">
-              <h3>Introduction to Modern AI</h3>
-              <span class="cert-date">Feb 2026</span>
-            </div>
-            <div class="cert-org">Cisco</div>
-          </div>
-          <div class="cert-meta">Applied AI Foundations</div>
-        </div>
-
-        <div class="cert-card">
-          <div>
-            <div class="cert-top">
-              <h3>Industrial Networking Essentials</h3>
-              <span class="cert-date">Feb 2026</span>
-            </div>
-            <div class="cert-org">Cisco</div>
-          </div>
-          <div class="cert-meta">OT &amp; Industrial Systems</div>
-        </div>
-
-        <div class="cert-card">
-          <div>
-            <div class="cert-top">
-              <h3>Network Technician Career Path</h3>
-              <span class="cert-date">Feb 2026</span>
-            </div>
-            <div class="cert-org">Cisco</div>
-          </div>
-          <div class="cert-meta">Cisco Networking Academy</div>
-        </div>
-
-        <div class="cert-card">
-          <div>
-            <div class="cert-top">
-              <h3>Networking Basics</h3>
-              <span class="cert-date">Feb 2026</span>
-            </div>
-            <div class="cert-org">Cisco</div>
-          </div>
-          <div class="cert-meta">Cisco Networking Academy</div>
-        </div>
-
-        <div class="cert-card">
-          <div>
-            <div class="cert-top">
-              <h3>Digital Safety and Security Awareness</h3>
-              <span class="cert-date">Feb 2026</span>
-            </div>
-            <div class="cert-org">Cisco</div>
-          </div>
-          <div class="cert-meta">Cisco Networking Academy</div>
-        </div>
-
-        <div class="cert-card">
-          <div>
-            <div class="cert-top">
-              <h3>AmplifAI: Deep Learning Bootcamp 2025 | Basics of Neural Networks</h3>
-              <span class="cert-date">Nov 2025</span>
-            </div>
-            <div class="cert-org">GDG on Campus UTM</div>
-          </div>
-          <div class="cert-meta">ID: ABN-693883</div>
-        </div>
-
-        <div class="cert-card">
-          <div>
-            <div class="cert-top">
-              <h3>Skills2Work Data Center Foundations Training</h3>
-              <span class="cert-date">Nov 2025</span>
-            </div>
-            <div class="cert-org">Malaysia Digital Economy Corporation (MDEC)</div>
-          </div>
-          <div class="cert-meta">Power, Cooling &amp; Infrastructure</div>
-        </div>
-
-        <div class="cert-card">
-          <div>
-            <div class="cert-top">
-              <h3>Training on PV Design Solar</h3>
-              <span class="cert-date">Dec 2024</span>
-            </div>
-            <div class="cert-org">IEEE UTM PES SBC</div>
-          </div>
-          <div class="cert-meta">Photovoltaic System Design</div>
-        </div>
+        <div class="cert-card"><div><div class="cert-top"><h3>Sky-Racer Drone Workshop</h3><span class="cert-date">May 2026</span></div><div class="cert-org">Universiti Teknologi Malaysia</div></div><div class="cert-meta">Skills: Drones &bull; Top Token Award</div></div>
+        <div class="cert-card"><div><div class="cert-top"><h3>GMI Business Mentorship</h3><span class="cert-date">Apr 2026</span></div><div class="cert-org">Global Mentorship Initiative</div></div><div class="cert-meta">ID: a7c43e3c-b2a8-4579-975e-1523640fbc7f</div></div>
+        <div class="cert-card"><div><div class="cert-top"><h3>ASEM Chip Start Program</h3><span class="cert-date">Mar 2026</span></div><div class="cert-org">Advanced Semiconductor Academy of Malaysia (ASEM)</div></div><div class="cert-meta">Semiconductor &amp; IC Fundamentals</div></div>
+        <div class="cert-card"><div><div class="cert-top"><h3>Introduction to IoT</h3><span class="cert-date">Feb 2026</span></div><div class="cert-org">Cisco</div></div><div class="cert-meta">Connected Hardware &amp; Sensors</div></div>
+        <div class="cert-card"><div><div class="cert-top"><h3>Introduction to Modern AI</h3><span class="cert-date">Feb 2026</span></div><div class="cert-org">Cisco</div></div><div class="cert-meta">Applied AI Foundations</div></div>
+        <div class="cert-card"><div><div class="cert-top"><h3>Industrial Networking Essentials</h3><span class="cert-date">Feb 2026</span></div><div class="cert-org">Cisco</div></div><div class="cert-meta">OT &amp; Industrial Systems</div></div>
+        <div class="cert-card"><div><div class="cert-top"><h3>Network Technician Career Path</h3><span class="cert-date">Feb 2026</span></div><div class="cert-org">Cisco</div></div><div class="cert-meta">Cisco Networking Academy</div></div>
+        <div class="cert-card"><div><div class="cert-top"><h3>Networking Basics</h3><span class="cert-date">Feb 2026</span></div><div class="cert-org">Cisco</div></div><div class="cert-meta">Cisco Networking Academy</div></div>
+        <div class="cert-card"><div><div class="cert-top"><h3>Digital Safety and Security Awareness</h3><span class="cert-date">Feb 2026</span></div><div class="cert-org">Cisco</div></div><div class="cert-meta">Cisco Networking Academy</div></div>
+        <div class="cert-card"><div><div class="cert-top"><h3>AmplifAI: Deep Learning Bootcamp 2025 | Basics of Neural Networks</h3><span class="cert-date">Nov 2025</span></div><div class="cert-org">GDG on Campus UTM</div></div><div class="cert-meta">ID: ABN-693883</div></div>
+        <div class="cert-card"><div><div class="cert-top"><h3>Skills2Work Data Center Foundations Training</h3><span class="cert-date">Nov 2025</span></div><div class="cert-org">Malaysia Digital Economy Corporation (MDEC)</div></div><div class="cert-meta">Power, Cooling &amp; Infrastructure</div></div>
+        <div class="cert-card"><div><div class="cert-top"><h3>Training on PV Design Solar</h3><span class="cert-date">Dec 2024</span></div><div class="cert-org">IEEE UTM PES SBC</div></div><div class="cert-meta">Photovoltaic System Design</div></div>
       </div>
     </section>
 
     <!-- VOLUNTEERING -->
-    <section id="volunteering" class="reveal">
+    <section id="volunteering">
       <div class="section-head">
         <h2>Volunteering &amp; Leadership</h2>
         <span class="section-sub">7 Community &amp; STEM Roles</span>
       </div>
 
       <div class="vol-grid">
-        <div class="vol-card">
-          <div class="vol-top">
-            <div class="vol-role">Committee Member &mdash; Dean's Award Ceremony 2025</div>
-            <div class="vol-date">Nov 2025</div>
-          </div>
-          <div class="vol-org">Universiti Teknologi Malaysia</div>
-          <span class="vol-cause">Education</span>
-        </div>
-
-        <div class="vol-card">
-          <div class="vol-top">
-            <div class="vol-role">Technical Team Lead</div>
-            <div class="vol-date">Nov 2025</div>
-          </div>
-          <div class="vol-org">National STEM Association Malaysia</div>
-          <span class="vol-cause">Science &amp; Technology</span>
-        </div>
-
-        <div class="vol-card">
-          <div class="vol-top">
-            <div class="vol-role">Facilitator</div>
-            <div class="vol-date">Nov 2025</div>
-          </div>
-          <div class="vol-org">Universiti Teknologi Malaysia</div>
-          <span class="vol-cause">Science &amp; Technology</span>
-        </div>
-
-        <div class="vol-card">
-          <div class="vol-top">
-            <div class="vol-role">Sports Coordinator</div>
-            <div class="vol-date">May 2025</div>
-          </div>
-          <div class="vol-org">ISS-YEMEN</div>
-          <span class="vol-cause">Social Services</span>
-        </div>
-
-        <div class="vol-card">
-          <div class="vol-top">
-            <div class="vol-role">MYV Volunteer in ECHO 6.0</div>
-            <div class="vol-date">Feb 2025 &ndash; Mar 2025</div>
-          </div>
-          <div class="vol-org">AIESEC in Johor Bahru</div>
-          <span class="vol-cause">Environment &bull; UN SDG 13</span>
-          <p class="vol-desc">Completed a four-week international climate action program facilitating youth and community workshops on environmental sustainability, climate action plans, and eco-friendly practices.</p>
-        </div>
-
-        <div class="vol-card">
-          <div class="vol-top">
-            <div class="vol-role">Facilitator</div>
-            <div class="vol-date">Aug 2024</div>
-          </div>
-          <div class="vol-org">Institution of Engineering and Technology (IET)</div>
-          <span class="vol-cause">Science &amp; Technology</span>
-        </div>
-
-        <div class="vol-card">
-          <div class="vol-top">
-            <div class="vol-role">Crew</div>
-            <div class="vol-date">Jun 2024</div>
-          </div>
-          <div class="vol-org">Biomedical Engineering &amp; Health Sciences Student Society (BIOMEHS)</div>
-          <span class="vol-cause">Science &amp; Technology</span>
-        </div>
+        <div class="vol-card"><div class="vol-top"><div class="vol-role">Committee Member &mdash; Dean's Award Ceremony 2025</div><div class="vol-date">Nov 2025</div></div><div class="vol-org">Universiti Teknologi Malaysia</div><span class="vol-cause">Education</span></div>
+        <div class="vol-card"><div class="vol-top"><div class="vol-role">Technical Team Lead</div><div class="vol-date">Nov 2025</div></div><div class="vol-org">National STEM Association Malaysia</div><span class="vol-cause">Science &amp; Technology</span></div>
+        <div class="vol-card"><div class="vol-top"><div class="vol-role">Facilitator</div><div class="vol-date">Nov 2025</div></div><div class="vol-org">Universiti Teknologi Malaysia</div><span class="vol-cause">Science &amp; Technology</span></div>
+        <div class="vol-card"><div class="vol-top"><div class="vol-role">Sports Coordinator</div><div class="vol-date">May 2025</div></div><div class="vol-org">ISS-YEMEN</div><span class="vol-cause">Social Services</span></div>
+        <div class="vol-card"><div class="vol-top"><div class="vol-role">MYV Volunteer in ECHO 6.0</div><div class="vol-date">Feb 2025 &ndash; Mar 2025</div></div><div class="vol-org">AIESEC in Johor Bahru</div><span class="vol-cause">Environment &bull; UN SDG 13</span><p class="vol-desc">Completed a four-week international climate action program facilitating youth and community workshops on environmental sustainability and eco-friendly practices.</p></div>
+        <div class="vol-card"><div class="vol-top"><div class="vol-role">Facilitator</div><div class="vol-date">Aug 2024</div></div><div class="vol-org">Institution of Engineering and Technology (IET)</div><span class="vol-cause">Science &amp; Technology</span></div>
+        <div class="vol-card"><div class="vol-top"><div class="vol-role">Crew</div><div class="vol-date">Jun 2024</div></div><div class="vol-org">Biomedical Engineering &amp; Health Sciences Student Society (BIOMEHS)</div><span class="vol-cause">Science &amp; Technology</span></div>
       </div>
     </section>
 
-    <!-- SKILLS -->
-    <section id="skills" class="reveal">
+    <!-- TECHNICAL SKILLS -->
+    <section id="skills">
       <div class="section-head">
         <h2>Technical Skills</h2>
       </div>
@@ -1665,45 +1684,19 @@
         <div class="skill-box">
           <h3>Hardware, PCB &amp; Embedded</h3>
           <div class="skill-pills">
-            <span class="skill-pill">KiCad</span>
-            <span class="skill-pill">ESP32-S3 / C3</span>
-            <span class="skill-pill">STM32</span>
-            <span class="skill-pill">Arduino</span>
-            <span class="skill-pill">CPLD / Quartus II</span>
-            <span class="skill-pill">LTspice</span>
-            <span class="skill-pill">Power Distribution</span>
-            <span class="skill-pill">Wire Harnesses</span>
+            <span class="skill-pill">KiCad</span><span class="skill-pill">ESP32-S3 / C3</span><span class="skill-pill">STM32</span><span class="skill-pill">Arduino</span><span class="skill-pill">CPLD / Quartus II</span><span class="skill-pill">LTspice</span><span class="skill-pill">Power Distribution</span><span class="skill-pill">Wire Harnesses</span>
           </div>
         </div>
-
         <div class="skill-box">
           <h3>Robotics, Simulation &amp; CAD</h3>
           <div class="skill-pills">
-            <span class="skill-pill">ROS 2 (Humble / Jazzy)</span>
-            <span class="skill-pill">Gazebo &amp; RViz2</span>
-            <span class="skill-pill">SLAM Toolbox</span>
-            <span class="skill-pill">Raspberry Pi 4</span>
-            <span class="skill-pill">Betaflight</span>
-            <span class="skill-pill">SolidWorks</span>
-            <span class="skill-pill">CadQuery &amp; OpenSCAD</span>
-            <span class="skill-pill">3D Printing</span>
+            <span class="skill-pill">ROS 2 (Humble / Jazzy)</span><span class="skill-pill">Gazebo &amp; RViz2</span><span class="skill-pill">SLAM Toolbox</span><span class="skill-pill">Raspberry Pi 4</span><span class="skill-pill">Betaflight</span><span class="skill-pill">SolidWorks</span><span class="skill-pill">CadQuery &amp; OpenSCAD</span><span class="skill-pill">3D Printing</span>
           </div>
         </div>
-
         <div class="skill-box">
           <h3>AI Integration &amp; Software</h3>
           <div class="skill-pills">
-            <span class="skill-pill">Python</span>
-            <span class="skill-pill">FastAPI</span>
-            <span class="skill-pill">Model Context Protocol (MCP)</span>
-            <span class="skill-pill">Google Gemini API</span>
-            <span class="skill-pill">Pydantic v2</span>
-            <span class="skill-pill">SQLite</span>
-            <span class="skill-pill">Postman &amp; REST APIs</span>
-            <span class="skill-pill">n8n</span>
-            <span class="skill-pill">MATLAB</span>
-            <span class="skill-pill">C / C++</span>
-            <span class="skill-pill">Ubuntu Linux</span>
+            <span class="skill-pill">Python</span><span class="skill-pill">FastAPI</span><span class="skill-pill">MCP SDK v2</span><span class="skill-pill">Google Gemini API</span><span class="skill-pill">Pydantic v2</span><span class="skill-pill">SQLite</span><span class="skill-pill">Postman &amp; REST</span><span class="skill-pill">n8n</span><span class="skill-pill">MATLAB</span><span class="skill-pill">C / C++</span><span class="skill-pill">Ubuntu Linux</span>
           </div>
         </div>
       </div>
@@ -1714,228 +1707,142 @@
         Open to electrical engineering, robotics hardware, and AI integration collaborations &mdash;
         <a href="mailto:ahmedmontasermohamed@graduate.utm.my">ahmedmontasermohamed@graduate.utm.my</a>
       </p>
-      <p style="margin-top: 8px;">&copy; 2026 Ahmed Montaser Mohamed Osman &bull; Johor Bahru, Malaysia</p>
+      <p style="margin-top: 8px;">&copy; 2026 Ahmed Montaser Mohamed Osman &bull; Johor Bahru, Malaysia &bull; Press <code>`</code> for Serial Monitor</p>
     </footer>
-  </div>
+  </main>
 
-  <!-- FLOATING INTERACTIVE TERMINAL -->
-  <button class="term-fab" id="term-toggle" type="button">&gt;_ Terminal</button>
-  <div class="term-drawer" id="term-drawer" aria-label="Interactive portfolio terminal">
-    <div class="term-head">
-      <span>ahmed@utm-lab:~</span>
-      <button class="term-close" id="term-close" type="button" aria-label="Close terminal">&times;</button>
-    </div>
-    <div class="term-out" id="term-out">
-      <div class="info">Welcome to Ahmed's Lab Shell. Type 'help' to see commands.</div>
-    </div>
-    <div class="term-in-row">
-      <span class="term-prompt">$</span>
-      <input class="term-input" id="term-input" type="text" placeholder="help, whoami, stack, certs, play, 3d..." autocomplete="off" />
+  <!-- 4. DUAL-BOOT SERIAL DEBUG MONITOR OVERLAY -->
+  <div class="serial-backdrop" id="serial-backdrop" role="dialog" aria-modal="true" aria-label="Serial Debug Terminal">
+    <div class="serial-window">
+      <div class="serial-bar">
+        <span>SERIAL MONITOR &bull; /dev/ttyUSB0 &bull; 115200 8N1 &bull; CONNECTED</span>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="serial-bar-meta">Press ESC or ` to exit</span>
+          <button class="serial-close" id="serial-close" type="button">DISCONNECT</button>
+        </div>
+      </div>
+      <div class="serial-out" id="serial-out"></div>
+      <div class="serial-chips" aria-label="Quick serial commands">
+        <button class="chip-btn" data-run="ls projects/" type="button">ls projects/</button>
+        <button class="chip-btn" data-run="cat resume.txt" type="button">cat resume.txt</button>
+        <button class="chip-btn" data-run="inspect --pcb" type="button">inspect --pcb</button>
+        <button class="chip-btn" data-run="status" type="button">status</button>
+        <button class="chip-btn" data-run="otdr --spec" type="button">otdr --spec</button>
+        <button class="chip-btn" data-run="clear" type="button">clear</button>
+      </div>
+      <div class="serial-input-row">
+        <span class="serial-prompt">ahmed@a2tech:~$</span>
+        <input class="serial-input" id="serial-input" type="text" placeholder="Type a command or click a chip above..." autocomplete="off" />
+      </div>
     </div>
   </div>
 
   <script>
-    /* 1. INTERACTIVE CIRCUIT/NEURAL BACKGROUND + CLICK PULSE */
-    const bgCanvas = document.getElementById('bg-canvas');
-    const bgCtx = bgCanvas.getContext('2d');
-    let bgW = 0, bgH = 0;
-    const nodes = [];
-    const ripples = [];
-    const sparks = [];
-    const mouse = { x: -9999, y: -9999 };
+    const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    function resizeBg() {
-      bgW = bgCanvas.width = window.innerWidth;
-      bgH = bgCanvas.height = window.innerHeight;
-    }
-    window.addEventListener('resize', resizeBg);
-    resizeBg();
-
-    for (let i = 0; i < 55; i++) {
-      nodes.push({
-        x: Math.random() * bgW,
-        y: Math.random() * bgH,
-        vx: (Math.random() - 0.5) * 0.45,
-        vy: (Math.random() - 0.5) * 0.45,
-        r: Math.random() * 1.8 + 1.2,
-        color: i % 3 === 0 ? '#34d399' : '#38bdf8'
-      });
-    }
-
-    window.addEventListener('mousemove', (e) => {
-      mouse.x = e.clientX;
-      mouse.y = e.clientY;
+    /* ============================================================
+       1. GERBER X-RAY TOGGLE & LIVE PCB TRACE ROUTING
+       ============================================================ */
+    const xrayToggle = document.getElementById('xray-toggle');
+    xrayToggle.addEventListener('click', () => {
+      const on = document.body.classList.toggle('gerber-xray');
+      xrayToggle.classList.toggle('active', on);
+      xrayToggle.setAttribute('aria-pressed', String(on));
     });
 
-    window.addEventListener('click', (e) => {
-      ripples.push({ x: e.clientX, y: e.clientY, r: 4, alpha: 0.7 });
-    });
-
-    function triggerPartyBurst() {
-      for (let i = 0; i < 70; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const speed = 2 + Math.random() * 5;
-        sparks.push({
-          x: bgW / 2,
-          y: bgH / 2,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed,
-          life: 1,
-          color: ['#38bdf8', '#34d399', '#a78bfa', '#facc15'][i % 4]
-        });
-      }
-    }
-
-    function animateBg() {
-      bgCtx.clearRect(0, 0, bgW, bgH);
-
-      for (let i = 0; i < nodes.length; i++) {
-        const n = nodes[i];
-        n.x += n.vx;
-        n.y += n.vy;
-        if (n.x < 0 || n.x > bgW) n.vx *= -1;
-        if (n.y < 0 || n.y > bgH) n.vy *= -1;
-
-        bgCtx.beginPath();
-        bgCtx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
-        bgCtx.fillStyle = n.color;
-        bgCtx.globalAlpha = 0.55;
-        bgCtx.fill();
-
-        for (let j = i + 1; j < nodes.length; j++) {
-          const m = nodes[j];
-          const d = Math.hypot(n.x - m.x, n.y - m.y);
-          if (d < 135) {
-            bgCtx.beginPath();
-            bgCtx.moveTo(n.x, n.y);
-            bgCtx.lineTo(m.x, m.y);
-            bgCtx.strokeStyle = '#38bdf8';
-            bgCtx.globalAlpha = (1 - d / 135) * 0.14;
-            bgCtx.lineWidth = 1;
-            bgCtx.stroke();
-          }
-        }
-
-        const dm = Math.hypot(n.x - mouse.x, n.y - mouse.y);
-        if (dm < 170) {
-          bgCtx.beginPath();
-          bgCtx.moveTo(n.x, n.y);
-          bgCtx.lineTo(mouse.x, mouse.y);
-          bgCtx.strokeStyle = '#34d399';
-          bgCtx.globalAlpha = (1 - dm / 170) * 0.35;
-          bgCtx.lineWidth = 1.1;
-          bgCtx.stroke();
-        }
-      }
-
-      for (let i = ripples.length - 1; i >= 0; i--) {
-        const rp = ripples[i];
-        rp.r += 3.2;
-        rp.alpha -= 0.022;
-        if (rp.alpha <= 0) {
-          ripples.splice(i, 1);
-          continue;
-        }
-        bgCtx.beginPath();
-        bgCtx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
-        bgCtx.strokeStyle = '#38bdf8';
-        bgCtx.globalAlpha = rp.alpha * 0.45;
-        bgCtx.lineWidth = 1.5;
-        bgCtx.stroke();
-      }
-
-      for (let i = sparks.length - 1; i >= 0; i--) {
-        const sp = sparks[i];
-        sp.x += sp.vx;
-        sp.y += sp.vy;
-        sp.vy += 0.06;
-        sp.life -= 0.016;
-        if (sp.life <= 0) {
-          sparks.splice(i, 1);
-          continue;
-        }
-        bgCtx.beginPath();
-        bgCtx.arc(sp.x, sp.y, 2.5, 0, Math.PI * 2);
-        bgCtx.fillStyle = sp.color;
-        bgCtx.globalAlpha = sp.life;
-        bgCtx.fill();
-      }
-
-      bgCtx.globalAlpha = 1;
-      requestAnimationFrame(animateBg);
-    }
-    animateBg();
-
-    /* 2. TYPEWRITER HERO SUBTITLE */
-    const roles = [
-      'Electrical Engineering @ UTM',
-      'Junior Electrical Engineer @ A2TECH',
-      'Robotics Hardware (ROS 2) & Custom KiCad PCBs',
-      'Reliable AI, FastAPI & MCP Integrations'
-    ];
-    const twEl = document.getElementById('typewriter');
-    let rIdx = 0, cIdx = roles[0].length, deleting = true;
-
-    function tickType() {
-      const target = roles[rIdx];
-      if (!deleting) {
-        cIdx++;
-        twEl.textContent = target.slice(0, cIdx);
-        if (cIdx === target.length) {
-          deleting = true;
-          setTimeout(tickType, 1800);
-          return;
-        }
-        setTimeout(tickType, 48);
-      } else {
-        cIdx--;
-        twEl.textContent = target.slice(0, cIdx);
-        if (cIdx === 0) {
-          deleting = false;
-          rIdx = (rIdx + 1) % roles.length;
-          setTimeout(tickType, 320);
-          return;
-        }
-        setTimeout(tickType, 26);
-      }
-    }
-    setTimeout(tickType, 1600);
-
-    /* 3. SCROLL REVEAL & 3D CARD SPOTLIGHT */
-    const reveals = document.querySelectorAll('.reveal');
-    if ('IntersectionObserver' in window) {
-      const obs = new IntersectionObserver((entries) => {
-        entries.forEach((en) => {
-          if (en.isIntersecting) {
-            en.target.classList.add('visible');
-            obs.unobserve(en.target);
-          }
-        });
-      }, { threshold: 0.08 });
-      reveals.forEach((el) => obs.observe(el));
-    } else {
-      reveals.forEach((el) => el.classList.add('visible'));
-    }
-
-    document.querySelectorAll('.card').forEach((card) => {
-      card.addEventListener('mousemove', (e) => {
-        const rect = card.getBoundingClientRect();
-        const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top;
-        card.style.setProperty('--mx', x + 'px');
-        card.style.setProperty('--my', y + 'px');
-        const rx = ((y / rect.height) - 0.5) * -6;
-        const ry = ((x / rect.width) - 0.5) * 6;
-        card.style.transform = `perspective(700px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-3px)`;
-      });
-      card.addEventListener('mouseleave', () => {
-        card.style.transform = '';
-      });
-    });
-
-    /* 4. PROJECT CATEGORY FILTERS */
+    const boardEl = document.getElementById('projects-board');
+    const traceSvg = document.getElementById('pcb-traces-svg');
+    const skillNodes = document.querySelectorAll('.skill-node');
     const filterButtons = document.querySelectorAll('[data-filter]');
     const projectCards = document.querySelectorAll('#project-grid .card');
+
+    let lockedSkill = 'all';
+    let activeSkill = 'all';
+
+    function drawPcbTraces(skillKey) {
+      traceSvg.innerHTML = '';
+      if (!skillKey || skillKey === 'all') {
+        projectCards.forEach((c) => c.classList.remove('trace-hit', 'trace-dim'));
+        return;
+      }
+
+      const bRect = boardEl.getBoundingClientRect();
+      const srcBtn = document.querySelector(`.skill-node[data-skill="${skillKey}"]`);
+      if (!srcBtn) return;
+      const sRect = srcBtn.getBoundingClientRect();
+      const x1 = sRect.left + sRect.width / 2 - bRect.left;
+      const y1 = sRect.bottom - bRect.top;
+
+      let matchIndex = 0;
+      projectCards.forEach((card) => {
+        if (card.classList.contains('hidden')) return;
+        const list = (card.getAttribute('data-skills') || '').split(',');
+        const hit = list.includes(skillKey);
+        card.classList.toggle('trace-hit', hit);
+        card.classList.toggle('trace-dim', !hit);
+
+        if (!hit) return;
+        const cRect = card.getBoundingClientRect();
+        const x2 = cRect.left + cRect.width / 2 - bRect.left;
+        const y2 = cRect.top - bRect.top;
+
+        const busY = y1 + 10 + (matchIndex % 3) * 5;
+        const dx = x2 - x1;
+        const sign = dx >= 0 ? 1 : -1;
+        const chamfer = Math.min(14, Math.abs(dx) / 2, Math.max(4, (y2 - busY) / 3));
+
+        let d;
+        if (Math.abs(dx) < 8 || y2 <= busY + chamfer * 2) {
+          d = `M ${x1} ${y1} L ${x1} ${busY} L ${x2} ${busY} L ${x2} ${y2}`;
+        } else {
+          d = `M ${x1} ${y1} L ${x1} ${busY} L ${x1 + sign * chamfer} ${busY + chamfer} L ${x2 - sign * chamfer} ${busY + chamfer} L ${x2} ${busY + chamfer * 2} L ${x2} ${y2}`;
+        }
+
+        const ns = 'http://www.w3.org/2000/svg';
+        const basePath = document.createElementNS(ns, 'path');
+        basePath.setAttribute('d', d);
+        basePath.setAttribute('class', 'trace-base');
+        traceSvg.appendChild(basePath);
+
+        const pulsePath = document.createElementNS(ns, 'path');
+        pulsePath.setAttribute('d', d);
+        pulsePath.setAttribute('class', 'trace-pulse');
+        pulsePath.style.animationDelay = `${(matchIndex * 0.14).toFixed(2)}s`;
+        traceSvg.appendChild(pulsePath);
+
+        const padEnd = document.createElementNS(ns, 'circle');
+        padEnd.setAttribute('cx', x2);
+        padEnd.setAttribute('cy', y2);
+        padEnd.setAttribute('r', '4');
+        padEnd.setAttribute('fill', '#0b0f14');
+        padEnd.setAttribute('stroke', '#f59e0b');
+        padEnd.setAttribute('stroke-width', '2');
+        traceSvg.appendChild(padEnd);
+
+        matchIndex++;
+      });
+    }
+
+    function setSkillUi(skillKey) {
+      activeSkill = skillKey;
+      skillNodes.forEach((n) => n.classList.toggle('active', n.getAttribute('data-skill') === skillKey));
+      drawPcbTraces(skillKey);
+    }
+
+    skillNodes.forEach((node) => {
+      const sk = node.getAttribute('data-skill');
+      node.addEventListener('mouseenter', () => {
+        if (lockedSkill === 'all') setSkillUi(sk);
+      });
+      node.addEventListener('mouseleave', () => {
+        if (lockedSkill === 'all') setSkillUi('all');
+      });
+      node.addEventListener('click', () => {
+        lockedSkill = (lockedSkill === sk && sk !== 'all') ? 'all' : sk;
+        setSkillUi(lockedSkill);
+      });
+    });
+
     filterButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
         filterButtons.forEach((b) => b.classList.remove('active'));
@@ -1945,410 +1852,713 @@
           const match = filter === 'all' || card.getAttribute('data-category') === filter;
           card.classList.toggle('hidden', !match);
         });
+        drawPcbTraces(activeSkill);
       });
     });
 
-    /* 5. LAB PLAYGROUND TABS */
-    const labBtns = document.querySelectorAll('[data-lab]');
-    function activateLabTab(mode) {
-      labBtns.forEach((b) => b.classList.toggle('active', b.getAttribute('data-lab') === mode));
-      document.getElementById('panel-game').classList.toggle('active', mode === 'game');
-      document.getElementById('panel-scope').classList.toggle('active', mode === 'scope');
-      document.getElementById('panel-cad').classList.toggle('active', mode === 'cad');
-      if (mode === 'cad') {
-        window.dispatchEvent(new Event('cad-tab-open'));
-      }
-    }
+    window.addEventListener('resize', () => drawPcbTraces(activeSkill));
 
-    labBtns.forEach((btn) => {
-      btn.addEventListener('click', () => activateLabTab(btn.getAttribute('data-lab')));
-    });
+    /* ============================================================
+       5. INTERACTIVE RAY-OPTICS & FRESNEL HERO BACKGROUND
+       ============================================================ */
+    function initOpticsHero() {
+      const canvas = document.getElementById('optics-canvas');
+      const ctx = canvas.getContext('2d');
+      const heroEl = document.getElementById('hero');
+      const iorSlider = document.getElementById('ior-slider');
+      const iorVal = document.getElementById('ior-val');
+      const shapeBtns = document.querySelectorAll('[data-optic]');
 
-    document.getElementById('inspect-drone-btn').addEventListener('click', () => {
-      activateLabTab('cad');
-      document.getElementById('playground').scrollIntoView({ behavior: 'smooth' });
-    });
+      let W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const optic = { x: 0, y: 0, shape: 'prism', n: 1.58, angle: -0.18, dragging: false, dx: 0, dy: 0 };
+      let heroVisible = true;
+      let driftT = 0;
 
-    /* 6. SNAKE CIRCUIT RUNNER MINI-GAME */
-    const gCanvas = document.getElementById('game-canvas');
-    const gCtx = gCanvas.getContext('2d');
-    const CELL = 25;
-    const COLS = gCanvas.width / CELL;
-    const ROWS = gCanvas.height / CELL;
-    const scoreEl = document.getElementById('game-score');
-    const bestEl = document.getElementById('game-best');
-    const overlayEl = document.getElementById('game-overlay');
-    const titleEl = document.getElementById('game-title');
-    const subEl = document.getElementById('game-subtitle');
-    const startBtn = document.getElementById('game-start-btn');
-
-    let snake = [];
-    let dir = { x: 1, y: 0 };
-    let nextDir = { x: 1, y: 0 };
-    let packet = { x: 14, y: 6 };
-    let score = 0;
-    let best = Number(localStorage.getItem('a2bot_best') || 0);
-    let gameRunning = false;
-    let gameTimer = null;
-    const gParticles = [];
-    bestEl.textContent = best;
-
-    function spawnPacket() {
-      let valid = false;
-      while (!valid) {
-        packet = {
-          x: Math.floor(Math.random() * COLS),
-          y: Math.floor(Math.random() * ROWS)
-        };
-        valid = !snake.some((s) => s.x === packet.x && s.y === packet.y);
-      }
-    }
-
-    function drawGameGrid() {
-      gCtx.fillStyle = '#070b11';
-      gCtx.fillRect(0, 0, gCanvas.width, gCanvas.height);
-
-      gCtx.strokeStyle = '#111b2a';
-      gCtx.lineWidth = 1;
-      for (let x = 0; x <= gCanvas.width; x += CELL) {
-        gCtx.beginPath(); gCtx.moveTo(x, 0); gCtx.lineTo(x, gCanvas.height); gCtx.stroke();
-      }
-      for (let y = 0; y <= gCanvas.height; y += CELL) {
-        gCtx.beginPath(); gCtx.moveTo(0, y); gCtx.lineTo(gCanvas.width, y); gCtx.stroke();
-      }
-
-      const px = packet.x * CELL + CELL / 2;
-      const py = packet.y * CELL + CELL / 2;
-      gCtx.save();
-      gCtx.shadowBlur = 14;
-      gCtx.shadowColor = '#34d399';
-      gCtx.fillStyle = '#34d399';
-      gCtx.beginPath();
-      gCtx.arc(px, py, 7, 0, Math.PI * 2);
-      gCtx.fill();
-      gCtx.restore();
-
-      snake.forEach((seg, idx) => {
-        const isHead = idx === 0;
-        gCtx.save();
-        gCtx.shadowBlur = isHead ? 14 : 6;
-        gCtx.shadowColor = '#38bdf8';
-        gCtx.fillStyle = isHead ? '#38bdf8' : 'rgba(56, 189, 248, 0.55)';
-        gCtx.fillRect(seg.x * CELL + 3, seg.y * CELL + 3, CELL - 6, CELL - 6);
-        gCtx.restore();
-      });
-
-      for (let i = gParticles.length - 1; i >= 0; i--) {
-        const p = gParticles[i];
-        p.x += p.vx;
-        p.y += p.vy;
-        p.life -= 0.07;
-        if (p.life <= 0) {
-          gParticles.splice(i, 1);
-          continue;
+      function resize() {
+        W = heroEl.clientWidth;
+        H = heroEl.clientHeight;
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (!optic.x) {
+          optic.x = W * 0.78;
+          optic.y = H * 0.44;
         }
-        gCtx.fillStyle = `rgba(52, 211, 153, ${p.life})`;
-        gCtx.fillRect(p.x, p.y, 4, 4);
-      }
-    }
-
-    function stepGame() {
-      dir = nextDir;
-      const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
-
-      if (
-        head.x < 0 || head.x >= COLS ||
-        head.y < 0 || head.y >= ROWS ||
-        snake.some((s) => s.x === head.x && s.y === head.y)
-      ) {
-        gameRunning = false;
-        clearInterval(gameTimer);
-        titleEl.textContent = 'Short Circuit! Run Ended';
-        subEl.textContent = `Final Score: ${score} pts — Best: ${best} pts. Ready for another run?`;
-        startBtn.textContent = 'Play Again';
-        overlayEl.classList.remove('hidden');
-        return;
+        renderOptics();
       }
 
-      snake.unshift(head);
-      if (head.x === packet.x && head.y === packet.y) {
-        score += 10;
-        scoreEl.textContent = score;
-        if (score > best) {
-          best = score;
-          bestEl.textContent = best;
-          localStorage.setItem('a2bot_best', String(best));
-        }
-        for (let i = 0; i < 12; i++) {
-          gParticles.push({
-            x: packet.x * CELL + CELL / 2,
-            y: packet.y * CELL + CELL / 2,
-            vx: (Math.random() - 0.5) * 6,
-            vy: (Math.random() - 0.5) * 6,
-            life: 1
-          });
-        }
-        spawnPacket();
-      } else {
-        snake.pop();
-      }
+      function getPolygon() {
+        const pts = [];
+        const cx = optic.x, cy = optic.y;
+        const rot = optic.angle + (REDUCED_MOTION ? 0 : Math.sin(driftT) * 0.04);
+        const cosR = Math.cos(rot), sinR = Math.sin(rot);
+        const pushRot = (lx, ly) => pts.push({ x: cx + lx * cosR - ly * sinR, y: cy + lx * sinR + ly * cosR });
 
-      drawGameGrid();
-    }
-
-    function startGame() {
-      snake = [{ x: 6, y: 6 }, { x: 5, y: 6 }, { x: 4, y: 6 }];
-      dir = { x: 1, y: 0 };
-      nextDir = { x: 1, y: 0 };
-      score = 0;
-      scoreEl.textContent = '0';
-      spawnPacket();
-      overlayEl.classList.add('hidden');
-      gameRunning = true;
-      clearInterval(gameTimer);
-      drawGameGrid();
-      gameTimer = setInterval(stepGame, 115);
-    }
-
-    startBtn.addEventListener('click', startGame);
-
-    function setDirection(name) {
-      if (!gameRunning) return;
-      if (name === 'up' && dir.y !== 1) nextDir = { x: 0, y: -1 };
-      if (name === 'down' && dir.y !== -1) nextDir = { x: 0, y: 1 };
-      if (name === 'left' && dir.x !== 1) nextDir = { x: -1, y: 0 };
-      if (name === 'right' && dir.x !== -1) nextDir = { x: 1, y: 0 };
-    }
-
-    window.addEventListener('keydown', (e) => {
-      if (!gameRunning || document.activeElement === document.getElementById('term-input')) return;
-      const map = {
-        ArrowUp: 'up', w: 'up', W: 'up',
-        ArrowDown: 'down', s: 'down', S: 'down',
-        ArrowLeft: 'left', a: 'left', A: 'left',
-        ArrowRight: 'right', d: 'right', D: 'right'
-      };
-      if (map[e.key]) {
-        e.preventDefault();
-        setDirection(map[e.key]);
-      }
-    });
-
-    document.querySelectorAll('[data-dir]').forEach((b) => {
-      b.addEventListener('click', () => setDirection(b.getAttribute('data-dir')));
-    });
-
-    snake = [{ x: 6, y: 6 }, { x: 5, y: 6 }, { x: 4, y: 6 }];
-    drawGameGrid();
-
-    /* 7. LIVE INTERACTIVE OSCILLOSCOPE */
-    const sCanvas = document.getElementById('scope-canvas');
-    const sCtx = sCanvas.getContext('2d');
-    let waveType = 'sine';
-    let scopePaused = false;
-    let phase = 0;
-
-    const freqSlider = document.getElementById('freq-slider');
-    const ampSlider = document.getElementById('amp-slider');
-    const dutySlider = document.getElementById('duty-slider');
-    const freqVal = document.getElementById('freq-val');
-    const ampVal = document.getElementById('amp-val');
-    const dutyVal = document.getElementById('duty-val');
-    const pauseBtn = document.getElementById('scope-pause-btn');
-
-    document.querySelectorAll('[data-wave]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('[data-wave]').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        waveType = btn.getAttribute('data-wave');
-      });
-    });
-
-    pauseBtn.addEventListener('click', () => {
-      scopePaused = !scopePaused;
-      pauseBtn.textContent = scopePaused ? 'Resume Trigger' : 'Freeze Trigger';
-    });
-
-    function drawScope() {
-      const w = sCanvas.width;
-      const h = sCanvas.height;
-      const freq = parseFloat(freqSlider.value);
-      const amp = parseFloat(ampSlider.value);
-      const duty = parseFloat(dutySlider.value) / 100;
-
-      freqVal.textContent = freq.toFixed(1) + ' kHz';
-      ampVal.textContent = amp.toFixed(1) + ' Vpp';
-      dutyVal.textContent = Math.round(duty * 100) + '%';
-
-      sCtx.fillStyle = '#070b11';
-      sCtx.fillRect(0, 0, w, h);
-
-      sCtx.strokeStyle = '#132033';
-      sCtx.lineWidth = 1;
-      for (let x = 0; x <= w; x += 60) {
-        sCtx.beginPath(); sCtx.moveTo(x, 0); sCtx.lineTo(x, h); sCtx.stroke();
-      }
-      for (let y = 0; y <= h; y += 40) {
-        sCtx.beginPath(); sCtx.moveTo(0, y); sCtx.lineTo(w, y); sCtx.stroke();
-      }
-      sCtx.strokeStyle = '#1e324a';
-      sCtx.beginPath(); sCtx.moveTo(0, h / 2); sCtx.lineTo(w, h / 2); sCtx.stroke();
-
-      const scaleY = (amp / 5) * (h * 0.38);
-      sCtx.save();
-      sCtx.beginPath();
-      sCtx.lineWidth = 2.4;
-      sCtx.strokeStyle = waveType === 'pwm' ? '#34d399' : '#38bdf8';
-      sCtx.shadowBlur = 12;
-      sCtx.shadowColor = sCtx.strokeStyle;
-
-      for (let x = 0; x <= w; x += 2) {
-        const t = (x / w) * freq * Math.PI * 2 + phase;
-        let yNorm = 0;
-        if (waveType === 'sine') {
-          yNorm = Math.sin(t);
-        } else if (waveType === 'pwm') {
-          const frac = ((t / (Math.PI * 2)) % 1 + 1) % 1;
-          yNorm = frac < duty ? 1 : -1;
-        } else if (waveType === 'triangle') {
-          const frac = ((t / (Math.PI * 2)) % 1 + 1) % 1;
-          yNorm = 1 - 4 * Math.abs(frac - 0.5);
+        if (optic.shape === 'prism') {
+          const R = Math.min(82, Math.max(54, W * 0.068));
+          for (let i = 0; i < 3; i++) {
+            const a = -Math.PI / 2 + (i * Math.PI * 2) / 3;
+            pushRot(Math.cos(a) * R, Math.sin(a) * R);
+          }
+        } else if (optic.shape === 'lens') {
+          const halfH = 74, bulge = 26, steps = 12;
+          for (let i = 0; i <= steps; i++) {
+            const t = (i / steps) * 2 - 1;
+            pushRot(bulge * (1 - t * t), t * halfH);
+          }
+          for (let i = steps - 1; i >= 1; i--) {
+            const t = (i / steps) * 2 - 1;
+            pushRot(-bulge * (1 - t * t), t * halfH);
+          }
         } else {
-          const frac = ((t / (Math.PI * 2)) % 1 + 1) % 1;
-          const spike = Math.exp(-Math.pow((frac - 0.35) * 18, 2)) * 1.15;
-          yNorm = (0.5 - frac * 0.7) + spike + (Math.sin(x * 0.9 + phase * 4) * 0.08);
+          // Optical fiber core slab (demonstrating TIR guidance)
+          const hw = 105, hh = 24;
+          pushRot(-hw, -hh); pushRot(hw, -hh); pushRot(hw, hh); pushRot(-hw, hh);
         }
-        const y = h / 2 - yNorm * scaleY;
-        if (x === 0) sCtx.moveTo(x, y);
-        else sCtx.lineTo(x, y);
+        return pts;
       }
-      sCtx.stroke();
-      sCtx.restore();
 
-      if (!scopePaused) phase += 0.055;
-      requestAnimationFrame(drawScope);
+      function intersectRayPoly(ox, oy, dx, dy, poly) {
+        let bestT = Infinity, hit = null;
+        for (let i = 0; i < poly.length; i++) {
+          const a = poly[i], b = poly[(i + 1) % poly.length];
+          const ex = b.x - a.x, ey = b.y - a.y;
+          const denom = dx * ey - dy * ex;
+          if (Math.abs(denom) < 1e-7) continue;
+          const qpx = a.x - ox, qpy = a.y - oy;
+          const t = (qpx * ey - qpy * ex) / denom;
+          const u = (qpx * dy - qpy * dx) / denom;
+          if (t > 0.5 && u >= 0 && u <= 1 && t < bestT) {
+            bestT = t;
+            let nx = -ey, ny = ex;
+            const len = Math.hypot(nx, ny) || 1;
+            nx /= len; ny /= len;
+            const mx = (a.x + b.x) * 0.5, my = (a.y + b.y) * 0.5;
+            if ((mx - optic.x) * nx + (my - optic.y) * ny < 0) { nx = -nx; ny = -ny; }
+            hit = { t, x: ox + dx * t, y: oy + dy * t, nx, ny };
+          }
+        }
+        return hit;
+      }
+
+      function traceRay(ox, oy, dx, dy, nCur, intensity, depth, poly, hue) {
+        if (depth > 5 || intensity < 0.04) return;
+        const hit = intersectRayPoly(ox, oy, dx, dy, poly);
+        if (!hit) {
+          const ex = ox + dx * (W + H);
+          const ey = oy + dy * (W + H);
+          ctx.beginPath();
+          ctx.moveTo(ox, oy);
+          ctx.lineTo(ex, ey);
+          ctx.strokeStyle = `hsla(${hue}, 92%, 64%, ${Math.min(0.62, intensity * 0.55)})`;
+          ctx.lineWidth = Math.max(1, intensity * 2.1);
+          ctx.stroke();
+          return;
+        }
+
+        ctx.beginPath();
+        ctx.moveTo(ox, oy);
+        ctx.lineTo(hit.x, hit.y);
+        ctx.strokeStyle = `hsla(${hue}, 92%, 66%, ${Math.min(0.75, intensity * 0.65)})`;
+        ctx.lineWidth = Math.max(1.1, intensity * 2.3);
+        ctx.stroke();
+
+        // Small caustic node at hit point
+        ctx.beginPath();
+        ctx.arc(hit.x, hit.y, 2.4, 0, Math.PI * 2);
+        ctx.fillStyle = `hsla(${hue}, 95%, 78%, ${intensity * 0.7})`;
+        ctx.fill();
+
+        const entering = (dx * hit.nx + dy * hit.ny) < 0;
+        const nx = entering ? hit.nx : -hit.nx;
+        const ny = entering ? hit.ny : -hit.ny;
+        const n1 = entering ? 1.0 : optic.n;
+        const n2 = entering ? optic.n : 1.0;
+
+        const cosI = Math.min(1, Math.max(0, -(dx * nx + dy * ny)));
+        const eta = n1 / n2;
+        const k = 1 - eta * eta * (1 - cosI * cosI);
+
+        const rx = dx + 2 * cosI * nx;
+        const ry = dy + 2 * cosI * ny;
+        const r0 = Math.pow((n1 - n2) / (n1 + n2), 2);
+        const refl = r0 + (1 - r0) * Math.pow(1 - cosI, 5);
+
+        if (k < 0) {
+          // Total Internal Reflection
+          traceRay(hit.x + rx * 0.6, hit.y + ry * 0.6, rx, ry, n1, intensity * 0.9, depth + 1, poly, 158);
+        } else {
+          const sq = Math.sqrt(k);
+          let tx = eta * dx + (eta * cosI - sq) * nx;
+          let ty = eta * dy + (eta * cosI - sq) * ny;
+          const tl = Math.hypot(tx, ty) || 1;
+          tx /= tl; ty /= tl;
+
+          // Refracted beam
+          traceRay(hit.x + tx * 0.6, hit.y + ty * 0.6, tx, ty, n2, intensity * (1 - refl), depth + 1, poly, hue);
+          // Fresnel partial reflection
+          if (intensity * Math.max(refl, 0.12) > 0.05) {
+            traceRay(hit.x + rx * 0.6, hit.y + ry * 0.6, rx, ry, n1, intensity * Math.max(refl, 0.15), depth + 1, poly, 160);
+          }
+        }
+      }
+
+      function renderOptics() {
+        ctx.clearRect(0, 0, W, H);
+        const poly = getPolygon();
+
+        // Draw translucent optical body
+        ctx.save();
+        ctx.beginPath();
+        poly.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
+        ctx.lineWidth = 1.5;
+        ctx.fill();
+        ctx.stroke();
+
+        // Subtle label near optic
+        ctx.font = '600 11px ui-monospace, monospace';
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.72)';
+        ctx.fillText(`n=${optic.n.toFixed(2)}`, optic.x - 20, optic.y + 4);
+        ctx.restore();
+
+        // Emit 5 parallel laser rays from left edge angled softly toward optic
+        const rayCount = 5;
+        const spread = 16;
+        const baseY = optic.y - ((rayCount - 1) * spread) / 2;
+        const aimAngle = Math.atan2(optic.y - (H * 0.45), optic.x + 80) * 0.35;
+        const dx = Math.cos(aimAngle);
+        const dy = Math.sin(aimAngle);
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < rayCount; i++) {
+          const hue = 192 + i * 7;
+          traceRay(-10, baseY + i * spread, dx, dy, 1.0, 0.9, 0, poly, hue);
+        }
+        ctx.restore();
+      }
+
+      function pointNearOptic(px, py) {
+        return Math.hypot(px - optic.x, py - optic.y) < 110;
+      }
+
+      function getCoords(e) {
+        const r = canvas.getBoundingClientRect();
+        const t = e.touches ? e.touches[0] : e;
+        return { x: t.clientX - r.left, y: t.clientY - r.top };
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        const p = getCoords(e);
+        if (pointNearOptic(p.x, p.y)) {
+          optic.dragging = true;
+          optic.dx = optic.x - p.x;
+          optic.dy = optic.y - p.y;
+          canvas.setPointerCapture(e.pointerId);
+        } else {
+          optic.x = p.x;
+          optic.y = p.y;
+          renderOptics();
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!optic.dragging) return;
+        const p = getCoords(e);
+        optic.x = Math.max(60, Math.min(W - 60, p.x + optic.dx));
+        optic.y = Math.max(50, Math.min(H - 60, p.y + optic.dy));
+        renderOptics();
+      });
+
+      canvas.addEventListener('pointerup', () => { optic.dragging = false; });
+
+      iorSlider.addEventListener('input', () => {
+        optic.n = parseFloat(iorSlider.value);
+        iorVal.textContent = optic.n.toFixed(2);
+        renderOptics();
+      });
+
+      shapeBtns.forEach((b) => {
+        b.addEventListener('click', () => {
+          shapeBtns.forEach((x) => x.classList.remove('active'));
+          b.classList.add('active');
+          optic.shape = b.getAttribute('data-optic');
+          renderOptics();
+        });
+      });
+
+      window.addEventListener('resize', resize);
+      resize();
+
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver((entries) => {
+          heroVisible = entries[0].isIntersecting;
+        }, { threshold: 0.05 }).observe(heroEl);
+      }
+
+      if (!REDUCED_MOTION) {
+        function loopOptics() {
+          if (heroVisible && !optic.dragging) {
+            driftT += 0.014;
+            renderOptics();
+          }
+          requestAnimationFrame(loopOptics);
+        }
+        requestAnimationFrame(loopOptics);
+      }
     }
-    drawScope();
 
-    /* 8. FLOATING INTERACTIVE TERMINAL */
-    const termDrawer = document.getElementById('term-drawer');
-    const termToggle = document.getElementById('term-toggle');
-    const termClose = document.getElementById('term-close');
-    const termOut = document.getElementById('term-out');
-    const termInput = document.getElementById('term-input');
+    /* ============================================================
+       3. PHOSPHOR OSCILLOSCOPE & LIVE PID SANDBOX (60 FPS)
+       ============================================================ */
+    function initScopeSandbox() {
+      const canvas = document.getElementById('scope-canvas');
+      const ctx = canvas.getContext('2d');
+      const modeLabel = document.getElementById('scope-mode-label');
+      const metricsLabel = document.getElementById('scope-metrics');
+      const modeBtns = document.querySelectorAll('[data-scope-mode]');
 
-    termToggle.addEventListener('click', () => {
-      termDrawer.classList.toggle('open');
-      if (termDrawer.classList.contains('open')) termInput.focus();
-    });
-    termClose.addEventListener('click', () => termDrawer.classList.remove('open'));
+      let mode = 'pid';
+      let scopeVisible = true;
+      let phase = 0;
 
-    function appendLine(text, cls = '') {
+      // PID physics state
+      let angle = 28; // degrees error
+      let vel = 0;
+      let integral = 0;
+      let prevErr = 28;
+      let peakOvershoot = 0;
+      const history = new Array(260).fill(0);
+
+      // ADC / OTDR state
+      let filterOn = true;
+      const rawBuf = new Array(260).fill(0);
+      const filtBuf = new Array(260).fill(0);
+      let filtLast = 0;
+
+      const kpEl = document.getElementById('kp-slider'), kpVal = document.getElementById('kp-val');
+      const kiEl = document.getElementById('ki-slider'), kiVal = document.getElementById('ki-val');
+      const kdEl = document.getElementById('kd-slider'), kdVal = document.getElementById('kd-val');
+      const pwmF = document.getElementById('pwm-freq-slider'), pwmFVal = document.getElementById('pwm-freq-val');
+      const pwmD = document.getElementById('pwm-duty-slider'), pwmDVal = document.getElementById('pwm-duty-val');
+      const adcN = document.getElementById('adc-noise-slider'), adcNVal = document.getElementById('adc-noise-val');
+      const adcA = document.getElementById('adc-alpha-slider'), adcAVal = document.getElementById('adc-alpha-val');
+      const filterBtn = document.getElementById('adc-filter-btn');
+
+      function setPid(kp, ki, kd) {
+        kpEl.value = kp; kiEl.value = ki; kdEl.value = kd;
+        angle = 35; vel = 0; integral = 0; prevErr = 35; peakOvershoot = 0;
+      }
+
+      document.getElementById('pid-gust-btn').addEventListener('click', () => {
+        angle += (Math.random() > 0.3 ? 35 : -35);
+        peakOvershoot = 0;
+      });
+      document.getElementById('pid-tuned-btn').addEventListener('click', () => setPid(3.6, 0.4, 1.8));
+      document.getElementById('pid-osc-btn').addEventListener('click', () => setPid(10.5, 2.2, 0.1));
+      document.getElementById('pid-slow-btn').addEventListener('click', () => setPid(0.8, 0.0, 3.8));
+
+      filterBtn.addEventListener('click', () => {
+        filterOn = !filterOn;
+        filterBtn.textContent = filterOn ? 'Noise Filter: ON' : 'Noise Filter: OFF';
+      });
+
+      modeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          modeBtns.forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          mode = btn.getAttribute('data-scope-mode');
+          document.getElementById('ctrl-pid').style.display = mode === 'pid' ? 'block' : 'none';
+          document.getElementById('ctrl-pwm').style.display = mode === 'pwm' ? 'block' : 'none';
+          document.getElementById('ctrl-adc').style.display = mode === 'adc' ? 'block' : 'none';
+          if (mode === 'pid') angle = 32;
+        });
+      });
+
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver((entries) => {
+          scopeVisible = entries[0].isIntersecting;
+        }, { threshold: 0.05 }).observe(canvas);
+      }
+
+      function drawReticle(w, h) {
+        ctx.fillStyle = '#04100a';
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = '#0d2b1e';
+        ctx.lineWidth = 1;
+        for (let x = 0; x <= w; x += 60) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+        for (let y = 0; y <= h; y += 45) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+        ctx.strokeStyle = '#184b36';
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      function frame() {
+        requestAnimationFrame(frame);
+        if (!scopeVisible) return;
+
+        const w = canvas.width, h = canvas.height;
+        drawReticle(w, h);
+
+        if (mode === 'pid') {
+          const kp = parseFloat(kpEl.value), ki = parseFloat(kiEl.value), kd = parseFloat(kdEl.value);
+          kpVal.textContent = kp.toFixed(1);
+          kiVal.textContent = ki.toFixed(1);
+          kdVal.textContent = kd.toFixed(1);
+
+          const dt = 0.028;
+          const err = 0 - angle;
+          integral = Math.max(-40, Math.min(40, integral + err * dt));
+          const deriv = (err - prevErr) / dt;
+          prevErr = err;
+
+          const u = kp * err + ki * integral + kd * deriv;
+          const acc = u * 1.35 - vel * 0.35;
+          vel = Math.max(-180, Math.min(180, vel + acc * dt));
+          angle = Math.max(-55, Math.min(55, angle + vel * dt));
+          if (angle < 0) peakOvershoot = Math.max(peakOvershoot, Math.abs(angle));
+
+          history.push(angle);
+          history.shift();
+
+          modeLabel.textContent = `CH1: DRONE PITCH PID  |  Kp=${kp.toFixed(1)} Ki=${ki.toFixed(1)} Kd=${kd.toFixed(1)}`;
+          metricsLabel.textContent = `PITCH: ${angle.toFixed(1)}°  |  OVERSHOOT: ${peakOvershoot.toFixed(1)}°`;
+
+          // Plot phosphor PID curve
+          ctx.save();
+          ctx.beginPath();
+          ctx.strokeStyle = '#34d399';
+          ctx.lineWidth = 2.4;
+          ctx.shadowBlur = 10;
+          ctx.shadowColor = '#34d399';
+          for (let i = 0; i < history.length; i++) {
+            const x = (i / (history.length - 1)) * (w - 150);
+            const y = h / 2 - (history[i] / 55) * (h * 0.42);
+            i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+          ctx.restore();
+
+          // Live mini drone pitch indicator on right
+          const cx = w - 76, cy = h / 2;
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+          ctx.beginPath(); ctx.arc(0, 0, 48, 0, Math.PI * 2); ctx.stroke();
+          ctx.rotate((angle * Math.PI) / 180);
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(-36, 0); ctx.lineTo(36, 0); ctx.stroke();
+          ctx.fillStyle = '#34d399';
+          ctx.fillRect(-10, -6, 20, 12);
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.moveTo(-44, -8); ctx.lineTo(-28, -8); ctx.moveTo(28, -8); ctx.lineTo(44, -8); ctx.stroke();
+          ctx.restore();
+        } else if (mode === 'pwm') {
+          const freq = parseFloat(pwmF.value);
+          const duty = parseFloat(pwmD.value) / 100;
+          pwmFVal.textContent = `${freq.toFixed(1)} kHz`;
+          pwmDVal.textContent = `${Math.round(duty * 100)}%`;
+          modeLabel.textContent = `CH2: IRLZ44N LOW-SIDE PWM  |  ${freq.toFixed(1)} kHz`;
+          metricsLabel.textContent = `DUTY: ${Math.round(duty * 100)}%  |  V_AVG (1S 3.7V): ${(3.7 * duty).toFixed(2)} V`;
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.strokeStyle = '#34d399';
+          ctx.lineWidth = 2.4;
+          ctx.shadowBlur = 10;
+          ctx.shadowColor = '#34d399';
+          for (let x = 0; x <= w; x += 2) {
+            const cyc = ((x / w) * freq + phase * 0.12) % 1;
+            const y = cyc < duty ? h * 0.22 : h * 0.78;
+            x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          const noise = parseFloat(adcN.value) / 100;
+          const alpha = parseFloat(adcA.value);
+          adcNVal.textContent = `${Math.round(noise * 100)}%`;
+          adcAVal.textContent = alpha.toFixed(2);
+
+          const frac = (phase * 0.012) % 1;
+          const fresnelPeak = Math.exp(-Math.pow((frac - 0.35) * 18, 2)) * 0.95;
+          const clean = (0.45 - frac * 0.65) + fresnelPeak;
+          const sample = clean + (Math.random() - 0.5) * noise * 1.1;
+          filtLast = filtLast + alpha * (sample - filtLast);
+
+          rawBuf.push(sample); rawBuf.shift();
+          filtBuf.push(filtLast); filtBuf.shift();
+
+          modeLabel.textContent = `CH3: OTDR FRESNEL BACKSCATTER  |  FILTER: ${filterOn ? 'EMA LOW-PASS' : 'RAW ADC'}`;
+          metricsLabel.textContent = `NOISE: ${Math.round(noise * 100)}%  |  ALPHA: ${alpha.toFixed(2)}`;
+
+          // Raw noisy signal
+          ctx.beginPath();
+          ctx.strokeStyle = filterOn ? 'rgba(52, 211, 153, 0.25)' : '#34d399';
+          ctx.lineWidth = filterOn ? 1.2 : 2.2;
+          for (let i = 0; i < rawBuf.length; i++) {
+            const x = (i / (rawBuf.length - 1)) * w;
+            const y = h * 0.56 - rawBuf[i] * (h * 0.32);
+            i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+
+          if (filterOn) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2.5;
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = '#38bdf8';
+            for (let i = 0; i < filtBuf.length; i++) {
+              const x = (i / (filtBuf.length - 1)) * w;
+              const y = h * 0.56 - filtBuf[i] * (h * 0.32);
+              i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        if (!REDUCED_MOTION) phase += 0.35;
+      }
+      requestAnimationFrame(frame);
+    }
+
+    /* ============================================================
+       4. DUAL-BOOT SERIAL DEBUG MONITOR (115200 BAUD)
+       ============================================================ */
+    const serialBackdrop = document.getElementById('serial-backdrop');
+    const serialOut = document.getElementById('serial-out');
+    const serialInput = document.getElementById('serial-input');
+    const serialToggle = document.getElementById('serial-toggle');
+    const serialClose = document.getElementById('serial-close');
+    let serialBooted = false;
+
+    function sPrint(text, cls = '') {
       const div = document.createElement('div');
       if (cls) div.className = cls;
       div.textContent = text;
-      termOut.appendChild(div);
-      termOut.scrollTop = termOut.scrollHeight;
+      serialOut.appendChild(div);
+      serialOut.scrollTop = serialOut.scrollHeight;
     }
 
-    termInput.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter') return;
-      const raw = termInput.value.trim();
-      const cmd = raw.toLowerCase();
-      termInput.value = '';
-      if (!cmd) return;
+    function sLink(label, href) {
+      const div = document.createElement('div');
+      const a = document.createElement('a');
+      a.className = 's-link';
+      a.href = href;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = label;
+      div.appendChild(a);
+      serialOut.appendChild(div);
+      serialOut.scrollTop = serialOut.scrollHeight;
+    }
 
-      appendLine('$ ' + raw, 'cmd');
+    function toggleSerial(force) {
+      const open = typeof force === 'boolean' ? force : !serialBackdrop.classList.contains('open');
+      serialBackdrop.classList.toggle('open', open);
+      if (open) {
+        if (!serialBooted) {
+          serialBooted = true;
+          sPrint('[0.000] PORTFOLIO BOOTLOADER v3.0 — 115200 8N1', 's-dim');
+          sPrint('[0.042] MCU: ESP32-S3 / STM32 / ROS 2 HUMBLE READY');
+          sPrint('[0.088] TYPE A COMMAND OR CLICK A CHIP BELOW (help, ls projects/, cat resume.txt)');
+        }
+        setTimeout(() => serialInput.focus(), 30);
+      }
+    }
+
+    function runSerialCommand(raw) {
+      const cmd = raw.trim().toLowerCase();
+      if (!cmd) return;
+      sPrint(`ahmed@a2tech:~$ ${raw}`, 's-cmd');
+
       if (cmd === 'help') {
-        appendLine('Commands: whoami | stack | projects | certs | volunteering | play | scope | 3d | party | clear', 'info');
-      } else if (cmd === 'whoami') {
-        appendLine('Ahmed Montaser — Junior EE @ A2TECH & 4th-Yr EE @ UTM (Johor Bahru).');
-      } else if (cmd === 'stack') {
-        appendLine('Hardware: KiCad, ESP32-S3, STM32, ROS 2, SolidWorks, OTDR.');
-        appendLine('AI/APIs: Python, FastAPI, MCP SDK v2, Google Gemini, SQLite, n8n.');
-      } else if (cmd === 'projects') {
-        appendLine('Jumping to Featured Projects...', 'info');
-        document.getElementById('projects').scrollIntoView({ behavior: 'smooth' });
-      } else if (cmd === 'certs' || cmd === 'certifications') {
-        appendLine('Jumping to Licenses & Certifications...', 'info');
-        document.getElementById('certifications').scrollIntoView({ behavior: 'smooth' });
-      } else if (cmd === 'volunteering' || cmd === 'volunteer') {
-        appendLine('Jumping to Volunteering & Leadership...', 'info');
-        document.getElementById('volunteering').scrollIntoView({ behavior: 'smooth' });
-      } else if (cmd === 'play') {
-        appendLine('Launching Snake Circuit Runner!', 'info');
-        activateLabTab('game');
-        document.getElementById('playground').scrollIntoView({ behavior: 'smooth' });
-        startGame();
-      } else if (cmd === 'scope') {
-        appendLine('Opening Live Oscilloscope...', 'info');
-        activateLabTab('scope');
-        document.getElementById('playground').scrollIntoView({ behavior: 'smooth' });
-      } else if (cmd === '3d' || cmd === 'drone') {
-        appendLine('Loading 3D Sky-Racer Drone Chassis viewer...', 'info');
-        activateLabTab('cad');
-        document.getElementById('playground').scrollIntoView({ behavior: 'smooth' });
-      } else if (cmd === 'party') {
-        appendLine('System overclocked! Deploying neon sparks...', 'info');
-        triggerPartyBurst();
+        sPrint('Available commands: ls projects/ | cat resume.txt | inspect --pcb | status | otdr --spec | xray | clear');
+      } else if (cmd === 'ls projects/' || cmd === 'ls') {
+        sPrint('drwxr-xr-x  U1  reliable-mcp-server/          [Python, MCP SDK v2, SQLite]');
+        sPrint('drwxr-xr-x  U2  sky-racer-drone/              [ESP32-S3/C3, KiCad, 98g STL]');
+        sPrint('drwxr-xr-x  U3  a2bot-ros2-fleet/             [ROS 2 Humble, RPi4, 15 units]');
+        sPrint('drwxr-xr-x  U4  smart-ventilation-idp/        [ESP32, KiCad, BME680, Solar]');
+        sPrint('drwxr-xr-x  U5  otdr-fresnel-sensor-fyp/      [OTDR, n=1.46-1.80, MATLAB]');
+        sPrint('drwxr-xr-x  U7  ai-business-data-api/         [FastAPI, Gemini Tools]');
+        sLink('-> Open GitHub Repositories', 'https://github.com/vhmedofficial?tab=repositories');
+      } else if (cmd === 'cat resume.txt' || cmd === 'resume') {
+        sPrint('NAME:      Ahmed Montaser Mohamed Osman');
+        sPrint('ROLE:      Junior Electrical Engineer (Part-Time) @ A2TECH Sdn. Bhd.');
+        sPrint('DEGREE:    B.Eng. Electrical Engineering @ UTM (Expected Feb 2028)');
+        sPrint('LOCATION:  Johor Bahru, Malaysia');
+        sLink('-> Download Full CV (CV.pdf)', './CV.pdf');
+      } else if (cmd === 'inspect --pcb' || cmd === 'pcb') {
+        sPrint('+-----------------------+      +-----------------------+');
+        sPrint('| 12V / 1S LiPo INPUT   | ---> | LM2596 / 5V BOOST     |');
+        sPrint('+-----------------------+      +-----------+-----------+');
+        sPrint('                                           | 5V / 3.3V Logic');
+        sPrint('  [IRLZ44N Low-Side FET] <--- PWM --- [ESP32-S3 / STM32]');
+        sPrint('  [BME680 / Hall Array ] --- I2C/RS485 ---^');
+        sPrint('Tip: Click "X-Ray Gerber" in the navbar to inspect copper planes.', 's-warn');
+      } else if (cmd === 'status') {
+        sPrint('SYSTEM: ONLINE | X-RAY: ' + (document.body.classList.contains('gerber-xray') ? 'ACTIVE' : 'OFF') + ' | REDUCED_MOTION: ' + REDUCED_MOTION);
+        sPrint('ACTIVE PROJECTS: FYP OTDR Sensor, A2Bot Hardware Redesign, X2CATOR Harness');
+      } else if (cmd === 'otdr --spec') {
+        sPrint('FYP MODEL: Two-Layer Normal-Incidence Fresnel Reflection Optical Fiber Sensor');
+        sPrint('TARGET RI: 1.46 to 1.80 (Oil-Based Liquids) | INSTRUMENT: OTDR');
+      } else if (cmd === 'xray') {
+        xrayToggle.click();
+        sPrint('Toggled Gerber X-Ray mode.', 's-warn');
       } else if (cmd === 'clear') {
-        termOut.innerHTML = '';
+        serialOut.innerHTML = '';
       } else {
-        appendLine(`Command not found: ${raw}. Type 'help'.`);
+        sPrint(`sh: command not found: ${raw} (try 'help')`, 's-warn');
+      }
+    }
+
+    serialToggle.addEventListener('click', () => toggleSerial());
+    serialClose.addEventListener('click', () => toggleSerial(false));
+    serialBackdrop.addEventListener('click', (e) => { if (e.target === serialBackdrop) toggleSerial(false); });
+    document.querySelectorAll('[data-run]').forEach((b) => {
+      b.addEventListener('click', () => runSerialCommand(b.getAttribute('data-run')));
+    });
+    serialInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        runSerialCommand(serialInput.value);
+        serialInput.value = '';
       }
     });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && serialBackdrop.classList.contains('open')) {
+        toggleSerial(false);
+      } else if (e.key === '`' && document.activeElement.tagName !== 'INPUT') {
+        e.preventDefault();
+        toggleSerial();
+      }
+    });
+
+    // Defer canvas loops slightly so text first-paint completes cleanly under 1.5s
+    const startCanvases = () => { initOpticsHero(); initScopeSandbox(); };
+    if ('requestIdleCallback' in window) requestIdleCallback(startCanvases, { timeout: 600 });
+    else setTimeout(startCanvases, 80);
   </script>
 
-  <!-- 9. THREE.JS INTERACTIVE 3D STL DRONE CHASSIS VIEWER -->
+  <!-- 2. LAZY-LOADED THREE.JS EXPLODED VIEW 3D WORKBENCH -->
   <script type="module">
     import * as THREE from 'three';
     import { STLLoader } from 'three/addons/loaders/STLLoader.js';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
+    const workbenchEl = document.getElementById('workbench');
     const stage = document.getElementById('cad-stage');
     const statusEl = document.getElementById('cad-status');
+    const pinsLayer = document.getElementById('cad-pins-layer');
+    const explodeSlider = document.getElementById('explode-slider');
+    const explodeVal = document.getElementById('explode-val');
     const wireBtn = document.getElementById('cad-wire-btn');
     const spinBtn = document.getElementById('cad-spin-btn');
     const flipBtn = document.getElementById('cad-flip-btn');
     const resetBtn = document.getElementById('cad-reset-btn');
 
-    let initialized = false;
-    let renderer, scene, camera, controls, droneMesh, droneMat;
-    let autoSpin = true;
+    const inspKicker = document.getElementById('insp-kicker');
+    const inspTitle = document.getElementById('insp-title');
+    const inspDesc = document.getElementById('insp-desc');
+    const inspSpecs = document.getElementById('insp-specs');
+
+    const PARTS_META = {
+      frame: {
+        num: '01',
+        label: 'Airframe',
+        kicker: 'SUB-ASSEMBLY 01 • AIRFRAME',
+        title: '3D-Printed Micro-Quad Chassis (STL)',
+        desc: 'Custom SolidWorks airframe printed on Bambu Lab and manually trimmed post-print to shave 11g off total mass while keeping arms rigid for Betaflight PID stability.',
+        specs: [['Trimmed Mass', '109g -> 98g (-10.1%)'], ['CAD File', 'drone-chassis.STL'], ['Workshop Award', 'Top Token Award (UTM)']]
+      },
+      pcb: {
+        num: '02',
+        label: 'Flight PCB',
+        kicker: 'SUB-ASSEMBLY 02 • AVIONICS',
+        title: 'Custom KiCad PCB + XIAO ESP32-S3',
+        desc: 'Hand-soldered custom PCB hosting the Seeed Studio ESP32-S3 flight MCU, IMU sensor, MOSFET motor drive stages, and 5V boost converter stepping up the 1S LiPo rail.',
+        specs: [['Flight MCU', 'Seeed XIAO ESP32-S3'], ['Controller Link', 'ESP32-C3 ESP-NOW'], ['Logic Supply', '5V Step-Up Boost']]
+      },
+      battery: {
+        num: '03',
+        label: '1S LiPo',
+        kicker: 'SUB-ASSEMBLY 03 • POWER',
+        title: '1S (3.7V) High-Discharge LiPo Pouch',
+        desc: 'Selected a lightweight 1S LiPo pouch over heavier Li-ion cells to satisfy burst current demands of four brushed motors under the 98g weight budget.',
+        specs: [['Nominal / Max', '3.7V / 4.2V (1S)'], ['Regulation', 'Boost -> 5V MCU/IMU'], ['Placement', 'Low-CG Underslung']]
+      },
+      motors: {
+        num: '04',
+        label: 'Propulsion',
+        kicker: 'SUB-ASSEMBLY 04 • PROPULSION',
+        title: '4x Coreless Brushed Motors & Props',
+        desc: 'Low-side N-channel MOSFET PWM drive stages with flyback protection diodes tuned in Betaflight for responsive hover and roll/pitch recovery.',
+        specs: [['Control Loop', 'Betaflight PID'], ['Drive Topology', 'Low-Side MOSFET PWM'], ['Layout', 'Symmetric X-Frame']]
+      }
+    };
+
+    const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let booted = false;
+    let autoSpin = !REDUCED;
     let wireframe = false;
+    let targetExplode = 0;
+    let currentExplode = 0;
+    let selectedKey = 'frame';
+    let renderer, scene, camera, controls, rootGroup;
+    const partGroups = {};
+    const partMaterials = {};
+    const pinEls = {};
 
-    function resizeCad() {
-      if (!renderer || !camera) return;
-      const w = stage.clientWidth || 800;
-      const h = stage.clientHeight || 390;
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
+    if (!autoSpin) {
+      spinBtn.textContent = 'Auto-Spin: Off';
+      spinBtn.classList.remove('on');
     }
 
-    function resetCamera() {
-      if (!camera || !controls) return;
-      camera.position.set(3.4, 2.4, 3.4);
-      controls.target.set(0, 0, 0);
-      controls.update();
+    function updateInspector(key) {
+      selectedKey = key;
+      const m = PARTS_META[key];
+      inspKicker.textContent = m.kicker;
+      inspTitle.textContent = m.title;
+      inspDesc.textContent = m.desc;
+      inspSpecs.innerHTML = '';
+      m.specs.forEach(([k, v]) => {
+        const li = document.createElement('li');
+        const s1 = document.createElement('span'); s1.textContent = k;
+        const s2 = document.createElement('span'); s2.textContent = v;
+        li.append(s1, s2);
+        inspSpecs.appendChild(li);
+      });
+      Object.entries(pinEls).forEach(([k, el]) => el.classList.toggle('active', k === key));
+      Object.entries(partMaterials).forEach(([k, mat]) => {
+        if (mat && mat.emissive) mat.emissive.setHex(k === key ? 0x0e4f42 : 0x000000);
+      });
     }
 
-    function initCadViewer() {
-      if (initialized) {
-        resizeCad();
+    function bootWorkbench() {
+      if (booted) return;
+      booted = true;
+      statusEl.textContent = 'Loading drone-chassis.STL...';
+
+      const w = stage.clientWidth || 620;
+      const h = stage.clientHeight || 410;
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(44, w / h, 0.05, 100);
+      camera.position.set(3.9, 2.7, 3.9);
+
+      try {
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      } catch (e) {
+        statusEl.textContent = 'WebGL unavailable on this device — use Download STL below.';
         return;
       }
-      initialized = true;
-
-      const w = stage.clientWidth || 800;
-      const h = stage.clientHeight || 390;
-
-      scene = new THREE.Scene();
-
-      camera = new THREE.PerspectiveCamera(45, w / h, 0.05, 100);
-      camera.position.set(3.4, 2.4, 3.4);
-
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       renderer.setSize(w, h);
       stage.appendChild(renderer.domElement);
@@ -2356,103 +2566,211 @@
       controls = new OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
       controls.dampingFactor = 0.06;
-      controls.minDistance = 1.2;
-      controls.maxDistance = 14;
+      controls.minDistance = 1.6;
+      controls.maxDistance = 12;
 
-      scene.add(new THREE.HemisphereLight(0xdbeafe, 0x0f172a, 1.0));
-      const keyLight = new THREE.DirectionalLight(0x38bdf8, 1.8);
-      keyLight.position.set(5, 8, 6);
-      scene.add(keyLight);
+      scene.add(new THREE.HemisphereLight(0xdbeafe, 0x0f172a, 1.05));
+      const keyLight = new THREE.DirectionalLight(0x38bdf8, 1.7); keyLight.position.set(5, 8, 6); scene.add(keyLight);
+      const rimLight = new THREE.DirectionalLight(0x34d399, 1.15); rimLight.position.set(-6, 4, -5); scene.add(rimLight);
+      const fillLight = new THREE.DirectionalLight(0xffffff, 0.65); fillLight.position.set(0, -5, 4); scene.add(fillLight);
 
-      const rimLight = new THREE.DirectionalLight(0x34d399, 1.1);
-      rimLight.position.set(-6, 3, -5);
-      scene.add(rimLight);
-
-      const fillLight = new THREE.DirectionalLight(0xffffff, 0.7);
-      fillLight.position.set(0, -5, 4);
-      scene.add(fillLight);
-
-      const grid = new THREE.GridHelper(6, 16, 0x38bdf8, 0x1e293b);
-      grid.position.y = -0.85;
+      const grid = new THREE.GridHelper(7, 18, 0x38bdf8, 0x1a2636);
+      grid.position.y = -1.35;
       scene.add(grid);
 
-      const loader = new STLLoader();
-      loader.load(
+      rootGroup = new THREE.Group();
+      scene.add(rootGroup);
+
+      // 1. Frame group (loads real ./drone-chassis.STL)
+      const frameGrp = new THREE.Group();
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.35, roughness: 0.32 });
+      partGroups.frame = frameGrp;
+      partMaterials.frame = frameMat;
+      rootGroup.add(frameGrp);
+
+      new STLLoader().load(
         './drone-chassis.STL',
-        (geometry) => {
-          geometry.computeVertexNormals();
-          geometry.center();
-
-          geometry.computeBoundingBox();
-          const size = new THREE.Vector3();
-          geometry.boundingBox.getSize(size);
-          const maxDim = Math.max(size.x, size.y, size.z) || 1;
-          const scale = 3.4 / maxDim;
-
-          droneMat = new THREE.MeshStandardMaterial({
-            color: 0x38bdf8,
-            metalness: 0.35,
-            roughness: 0.32,
-            wireframe: false
-          });
-
-          droneMesh = new THREE.Mesh(geometry, droneMat);
-          droneMesh.scale.setScalar(scale);
-          droneMesh.rotation.x = -Math.PI / 2;
-          scene.add(droneMesh);
-
-          const box = new THREE.Box3().setFromObject(droneMesh);
-          grid.position.y = box.min.y - 0.15;
-
+        (geom) => {
+          geom.computeVertexNormals();
+          geom.center();
+          geom.computeBoundingBox();
+          const sz = new THREE.Vector3();
+          geom.boundingBox.getSize(sz);
+          const scale = 3.2 / (Math.max(sz.x, sz.y, sz.z) || 1);
+          const mesh = new THREE.Mesh(geom, frameMat);
+          mesh.scale.setScalar(scale);
+          mesh.rotation.x = -Math.PI / 2;
+          frameGrp.add(mesh);
           statusEl.classList.add('hidden');
-          resetCamera();
         },
-        (xhr) => {
-          if (xhr.total) {
-            const pct = Math.round((xhr.loaded / xhr.total) * 100);
-            statusEl.textContent = `Loading drone-chassis.STL (${pct}%)...`;
-          }
-        },
-        (err) => {
-          console.error(err);
-          statusEl.textContent = 'Could not load ./drone-chassis.STL — check that the file is committed in your repo root.';
+        undefined,
+        () => {
+          // Graceful procedural X-frame fallback if STL is unreachable
+          const bar1 = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.1, 0.24), frameMat); bar1.rotation.y = Math.PI / 4;
+          const bar2 = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.1, 0.24), frameMat); bar2.rotation.y = -Math.PI / 4;
+          frameGrp.add(bar1, bar2);
+          statusEl.classList.add('hidden');
         }
       );
 
-      wireBtn.addEventListener('click', () => {
-        if (!droneMat) return;
-        wireframe = !wireframe;
-        droneMat.wireframe = wireframe;
-        wireBtn.textContent = wireframe ? 'Wireframe: On' : 'Wireframe: Off';
-        wireBtn.classList.toggle('on', wireframe);
+      // 2. Custom KiCad Flight PCB + ESP32-S3 stack
+      const pcbGrp = new THREE.Group();
+      const pcbMat = new THREE.MeshStandardMaterial({ color: 0x10b981, metalness: 0.28, roughness: 0.4 });
+      const chipMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5, roughness: 0.35 });
+      const shieldMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.8, roughness: 0.25 });
+      pcbGrp.add(new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.06, 1.05), pcbMat));
+      const esp = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.1, 0.52), shieldMat); esp.position.set(0, 0.08, -0.08); pcbGrp.add(esp);
+      const boost = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.1, 0.22), chipMat); boost.position.set(0.28, 0.08, 0.28); pcbGrp.add(boost);
+      const mpu = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.07, 0.24), chipMat); mpu.position.set(-0.28, 0.07, 0.26); pcbGrp.add(mpu);
+      pcbGrp.position.y = 0.22;
+      partGroups.pcb = pcbGrp;
+      partMaterials.pcb = pcbMat;
+      rootGroup.add(pcbGrp);
+
+      // 3. Underslung 1S LiPo Pouch Battery
+      const batGrp = new THREE.Group();
+      const batMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.72, roughness: 0.26 });
+      const tapeMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.5 });
+      batGrp.add(new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.16, 0.54), batMat));
+      const kapton = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.17, 0.55), tapeMat); kapton.position.x = 0.36; batGrp.add(kapton);
+      batGrp.position.y = -0.24;
+      partGroups.battery = batGrp;
+      partMaterials.battery = batMat;
+      rootGroup.add(batGrp);
+
+      // 4. Four Motor & Propeller Pods (radially expandable)
+      const motorsGrp = new THREE.Group();
+      const motorMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.75, roughness: 0.25 });
+      const propMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.2, roughness: 0.35, transparent: true, opacity: 0.85 });
+      const motorPods = [];
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sz]) => {
+        const pod = new THREE.Group();
+        const can = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.34, 16), motorMat);
+        const prop = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.025, 0.1), propMat);
+        prop.position.y = 0.22;
+        pod.add(can, prop);
+        pod.userData = { sx, sz, baseX: sx * 1.04, baseZ: sz * 1.04, baseY: 0.06 };
+        pod.position.set(pod.userData.baseX, pod.userData.baseY, pod.userData.baseZ);
+        motorsGrp.add(pod);
+        motorPods.push(pod);
+      });
+      partGroups.motors = motorsGrp;
+      partMaterials.motors = propMat;
+      rootGroup.add(motorsGrp);
+
+      // Build clickable floating HTML callout pins
+      Object.entries(PARTS_META).forEach(([key, meta]) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cad-pin' + (key === selectedKey ? ' active' : '');
+        btn.innerHTML = `<span>${meta.num}</span> ${meta.label}`;
+        btn.addEventListener('click', (e) => { e.stopPropagation(); updateInspector(key); });
+        pinsLayer.appendChild(btn);
+        pinEls[key] = btn;
+      });
+      updateInspector('frame');
+
+      function updatePins() {
+        const sw = stage.clientWidth, sh = stage.clientHeight;
+        const anchors = {
+          frame: new THREE.Vector3(-0.75, 0.05, 0.75),
+          pcb: new THREE.Vector3(0, partGroups.pcb.position.y + 0.18, 0),
+          battery: new THREE.Vector3(0, partGroups.battery.position.y - 0.12, 0),
+          motors: motorPods[1].position.clone().add(new THREE.Vector3(0, 0.28, 0))
+        };
+        Object.entries(anchors).forEach(([key, localPos]) => {
+          const v = localPos.clone().applyMatrix4(rootGroup.matrixWorld).project(camera);
+          const el = pinEls[key];
+          if (v.z > 1) { el.style.display = 'none'; return; }
+          el.style.display = 'inline-flex';
+          el.style.left = `${(v.x * 0.5 + 0.5) * sw}px`;
+          el.style.top = `${(-v.y * 0.5 + 0.5) * sh}px`;
+        });
+      }
+
+      window.addEventListener('resize', () => {
+        const nw = stage.clientWidth || 620, nh = stage.clientHeight || 410;
+        camera.aspect = nw / nh;
+        camera.updateProjectionMatrix();
+        renderer.setSize(nw, nh);
       });
 
-      spinBtn.addEventListener('click', () => {
-        autoSpin = !autoSpin;
-        spinBtn.textContent = autoSpin ? 'Auto-Spin: On' : 'Auto-Spin: Off';
-        spinBtn.classList.toggle('on', autoSpin);
-      });
+      function animate() {
+        requestAnimationFrame(animate);
+        currentExplode += (targetExplode - currentExplode) * 0.12;
 
-      flipBtn.addEventListener('click', () => {
-        if (!droneMesh) return;
-        droneMesh.rotation.x += Math.PI / 2;
-      });
+        // Smooth axis separation
+        partGroups.pcb.position.y = 0.22 + currentExplode * 0.95;
+        partGroups.battery.position.y = -0.24 - currentExplode * 0.85;
+        motorPods.forEach((pod) => {
+          const u = pod.userData;
+          pod.position.set(
+            u.baseX + u.sx * currentExplode * 0.48,
+            u.baseY + currentExplode * 0.46,
+            u.baseZ + u.sz * currentExplode * 0.48
+          );
+        });
 
-      resetBtn.addEventListener('click', resetCamera);
-      window.addEventListener('resize', resizeCad);
-
-      function animateCad() {
-        requestAnimationFrame(animateCad);
-        if (droneMesh && autoSpin) {
-          droneMesh.rotation.z += 0.006;
-        }
+        if (autoSpin) rootGroup.rotation.y += 0.0045;
+        rootGroup.updateMatrixWorld();
         controls.update();
         renderer.render(scene, camera);
+        updatePins();
       }
-      animateCad();
+      animate();
     }
 
-    window.addEventListener('cad-tab-open', initCadViewer);
+    explodeSlider.addEventListener('input', () => {
+      const pct = parseInt(explodeSlider.value, 10);
+      explodeVal.textContent = `${pct}%`;
+      targetExplode = pct / 100;
+    });
+    document.getElementById('explode-collapse-btn').addEventListener('click', () => {
+      explodeSlider.value = '0'; explodeVal.textContent = '0%'; targetExplode = 0;
+    });
+    document.getElementById('explode-full-btn').addEventListener('click', () => {
+      explodeSlider.value = '85'; explodeVal.textContent = '85%'; targetExplode = 0.85;
+    });
+
+    wireBtn.addEventListener('click', () => {
+      wireframe = !wireframe;
+      Object.values(partMaterials).forEach((m) => { if (m) m.wireframe = wireframe; });
+      wireBtn.textContent = wireframe ? 'Wireframe: On' : 'Wireframe: Off';
+      wireBtn.classList.toggle('on', wireframe);
+    });
+    spinBtn.addEventListener('click', () => {
+      autoSpin = !autoSpin;
+      spinBtn.textContent = autoSpin ? 'Auto-Spin: On' : 'Auto-Spin: Off';
+      spinBtn.classList.toggle('on', autoSpin);
+    });
+    flipBtn.addEventListener('click', () => {
+      if (partGroups.frame) partGroups.frame.rotation.x += Math.PI / 2;
+    });
+    resetBtn.addEventListener('click', () => {
+      if (!camera || !controls) return;
+      camera.position.set(3.9, 2.7, 3.9);
+      controls.target.set(0, 0, 0);
+      controls.update();
+    });
+
+    document.getElementById('inspect-drone-btn').addEventListener('click', () => {
+      bootWorkbench();
+      workbenchEl.scrollIntoView({ behavior: 'smooth' });
+      explodeSlider.value = '75'; explodeVal.textContent = '75%'; targetExplode = 0.75;
+    });
+
+    // Lazy-load Three.js only when scrolled near the workbench
+    if ('IntersectionObserver' in window) {
+      const wbObs = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting) {
+          bootWorkbench();
+          wbObs.disconnect();
+        }
+      }, { rootMargin: '260px' });
+      wbObs.observe(workbenchEl);
+    } else {
+      bootWorkbench();
+    }
   </script>
 </body>
 </html>
