@@ -1,0 +1,1264 @@
+const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const EMAIL_ADDR = 'ahmedmontasermohamed@graduate.utm.my';
+
+/* ============================================================
+   TOAST & 1-CLICK COPY UTILITIES
+   ============================================================ */
+const toastEl = document.getElementById('toast');
+let toastTimer = null;
+
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+}
+
+async function copyText(text, label) {
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast(label || 'Copied to clipboard!');
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+    showToast(label || 'Copied to clipboard!');
+  }
+}
+
+document.getElementById('copy-email-btn').addEventListener('click', () => {
+  copyText(EMAIL_ADDR, 'Copied: ' + EMAIL_ADDR);
+});
+
+document.querySelectorAll('[data-copy-id]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const id = btn.getAttribute('data-copy-id');
+    copyText(id, 'Credential ID copied!');
+  });
+});
+
+/* ============================================================
+   1. GERBER X-RAY TOGGLE & LIVE PCB TRACE ROUTING
+   ============================================================ */
+const xrayToggle = document.getElementById('xray-toggle');
+xrayToggle.addEventListener('click', () => {
+  const on = document.body.classList.toggle('gerber-xray');
+  xrayToggle.classList.toggle('active', on);
+  xrayToggle.setAttribute('aria-pressed', String(on));
+});
+
+const boardEl = document.getElementById('projects-board');
+const traceSvg = document.getElementById('pcb-traces-svg');
+const skillNodes = document.querySelectorAll('.skill-node');
+const filterButtons = document.querySelectorAll('[data-filter]');
+const projectCards = document.querySelectorAll('#project-grid .card');
+
+let lockedSkill = 'all';
+let activeSkill = 'all';
+
+function drawPcbTraces(skillKey) {
+  traceSvg.innerHTML = '';
+  if (!skillKey || skillKey === 'all') {
+    projectCards.forEach((c) => c.classList.remove('trace-hit', 'trace-dim'));
+    return;
+  }
+
+  const bRect = boardEl.getBoundingClientRect();
+  const srcBtn = document.querySelector(`.skill-node[data-skill="${skillKey}"]`);
+  if (!srcBtn) return;
+  const sRect = srcBtn.getBoundingClientRect();
+  const x1 = sRect.left + sRect.width / 2 - bRect.left;
+  const y1 = sRect.bottom - bRect.top;
+
+  let matchIndex = 0;
+  projectCards.forEach((card) => {
+    if (card.classList.contains('hidden')) return;
+    const list = (card.getAttribute('data-skills') || '').split(',');
+    const hit = list.includes(skillKey);
+    card.classList.toggle('trace-hit', hit);
+    card.classList.toggle('trace-dim', !hit);
+    if (!hit) return;
+
+    const cRect = card.getBoundingClientRect();
+    const x2 = cRect.left + cRect.width / 2 - bRect.left;
+    const y2 = cRect.top - bRect.top;
+    const busY = y1 + 10 + (matchIndex % 3) * 5;
+    const dx = x2 - x1;
+    const sign = dx >= 0 ? 1 : -1;
+    const chamfer = Math.min(14, Math.abs(dx) / 2, Math.max(4, (y2 - busY) / 3));
+
+    const d = (Math.abs(dx) < 8 || y2 <= busY + chamfer * 2)
+      ? `M ${x1} ${y1} L ${x1} ${busY} L ${x2} ${busY} L ${x2} ${y2}`
+      : `M ${x1} ${y1} L ${x1} ${busY} L ${x1 + sign * chamfer} ${busY + chamfer} L ${x2 - sign * chamfer} ${busY + chamfer} L ${x2} ${busY + chamfer * 2} L ${x2} ${y2}`;
+
+    const ns = 'http://www.w3.org/2000/svg';
+    const basePath = document.createElementNS(ns, 'path');
+    basePath.setAttribute('d', d);
+    basePath.setAttribute('class', 'trace-base');
+    traceSvg.appendChild(basePath);
+
+    const pulsePath = document.createElementNS(ns, 'path');
+    pulsePath.setAttribute('d', d);
+    pulsePath.setAttribute('class', 'trace-pulse');
+    pulsePath.style.animationDelay = `${(matchIndex * 0.14).toFixed(2)}s`;
+    traceSvg.appendChild(pulsePath);
+
+    const padEnd = document.createElementNS(ns, 'circle');
+    padEnd.setAttribute('cx', x2);
+    padEnd.setAttribute('cy', y2);
+    padEnd.setAttribute('r', '4');
+    padEnd.setAttribute('fill', '#0b0f14');
+    padEnd.setAttribute('stroke', '#f59e0b');
+    padEnd.setAttribute('stroke-width', '2');
+    traceSvg.appendChild(padEnd);
+    matchIndex++;
+  });
+}
+
+function setSkillUi(skillKey) {
+  activeSkill = skillKey;
+  skillNodes.forEach((n) => n.classList.toggle('active', n.getAttribute('data-skill') === skillKey));
+  drawPcbTraces(skillKey);
+}
+
+skillNodes.forEach((node) => {
+  const sk = node.getAttribute('data-skill');
+  node.addEventListener('mouseenter', () => { if (lockedSkill === 'all') setSkillUi(sk); });
+  node.addEventListener('mouseleave', () => { if (lockedSkill === 'all') setSkillUi('all'); });
+  node.addEventListener('click', () => {
+    lockedSkill = (lockedSkill === sk && sk !== 'all') ? 'all' : sk;
+    setSkillUi(lockedSkill);
+  });
+});
+
+filterButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    filterButtons.forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    const filter = btn.getAttribute('data-filter');
+    projectCards.forEach((card) => {
+      const match = filter === 'all' || card.getAttribute('data-category') === filter;
+      card.classList.toggle('hidden', !match);
+    });
+    drawPcbTraces(activeSkill);
+  });
+});
+
+window.addEventListener('resize', () => drawPcbTraces(activeSkill));
+
+/* ============================================================
+   HARDWARE CASE-STUDY MODALS + LIVE SKY-RACER GALLERY
+   ============================================================ */
+const CASE_STUDIES = {
+  skyracer: {
+    ref: 'U2 • UAV-S3',
+    title: 'Sky-Racer Micro-Quadcopter',
+    subtitle: 'Sky-Racer Drone Workshop • UTM (Apr 4 – May 3, 2026)',
+    summary: 'Built a custom brushed micro-quadcopter from scratch using a Seeed Studio XIAO ESP32-S3 on the drone and an ESP32-C3 Super Mini handheld ESP-NOW transmitter. Earned the Top Token Award by completing every workshop milestone ahead of deadline.',
+    specs: [
+      ['Flight / TX MCUs', 'XIAO ESP32-S3 & ESP32-C3'],
+      ['Power Architecture', '1S 3.7V LiPo + 5V Boost'],
+      ['Frame Mass Trim', '109g → 98g (-11g)'],
+      ['Tuning & Link', 'Betaflight PID / ESP-NOW']
+    ],
+    tradeoffs: [
+      'Selected a lightweight 1S LiPo pouch over cylindrical Li-ion cells to sustain high brushed-motor discharge under the 100g target.',
+      'Integrated the kit-supplied 5V boost converter on the KiCad PCB specifically to step battery voltage up cleanly for the ESP32-S3 and IMU.',
+      'Manually trimmed non-structural plastic from the printed SolidWorks chassis post-test-flight to recover 11g of thrust margin.'
+    ],
+    githubGallery: 'https://api.github.com/repos/vhmedofficial/sky-racer-drone/contents/images',
+    wbModel: 'drone',
+    repoUrl: 'https://github.com/vhmedofficial/sky-racer-drone'
+  },
+  a2bot: {
+    ref: 'U3 • A2BOT-15',
+    title: 'A2Bot Educational ROS 2 Fleet',
+    subtitle: 'Industrial Deliverable • A2TECH Sdn. Bhd. (2026)',
+    summary: 'Architected the electrical subsystem and production harness documentation for a 15-unit educational ROS 2 Humble mobile robot fleet combining a Raspberry Pi 4 high-level compute node with an Arduino Nano low-level controller.',
+    specs: [
+      ['Fleet Scale', '15 Production Units'],
+      ['Compute Split', 'RPi 4 (ROS 2) + Arduino Nano'],
+      ['Power Network', '12V Main Bus → 5V Regulated'],
+      ['Sensors', '2D LiDAR, IMU, Camera']
+    ],
+    tradeoffs: [
+      'Separated 12V motor power from the 5V Raspberry Pi 4 logic rail to prevent voltage-sag brownouts during high-torque wheel starts.',
+      'Standardized KiCad schematics, BOM, and labeled harnesses across all 15 builds to cut assembly time and simplify field troubleshooting.',
+      'Paired ROS 2 SLAM/navigation on Raspberry Pi 4 with deterministic Arduino Nano motor control.'
+    ],
+    wbModel: 'a2bot'
+  },
+  ventilation: {
+    ref: 'U4 • IDP-VENT',
+    title: 'Smart Ventilation System in an Enclosed Space',
+    subtitle: 'Integrated Design Project • UTM (Mar 2026 – Jun 2026)',
+    summary: 'Designed the complete electrical schematic, custom through-hole KiCad motor driver PCB, and solar-backed power stage for an enclosed-space smart ventilation system controlled by an ESP32 and BME680 environmental sensor.',
+    specs: [
+      ['Controller & Sensor', 'ESP32 + BME680 (VOC/Temp/RH)'],
+      ['Fan Switching', 'Isolated Low-Side MOSFETs'],
+      ['Logic Regulation', 'LM2596 5V Buck Converter'],
+      ['Hybrid Power', '6V Solar + CN3304 BMS']
+    ],
+    tradeoffs: [
+      'Isolated high-current MOSFET fan drive stages from ESP32 GPIO lines with flyback protection to eliminate inductive reset glitches.',
+      'Routed vibration-resistant 20 AWG wiring and kept the BME680 physically decoupled from power-stage heat for accurate airflow/VOC readings.',
+      'Designed with through-hole (THT) components and global net labels in KiCad for reliable hand-soldering and multi-copy Inkscape fabrication.'
+    ]
+  },
+  otdr: {
+    ref: 'U5 • FYP-OTDR',
+    title: 'Optical Fiber Refractive Index Sensor (FYP)',
+    subtitle: 'Final Year Project • Universiti Teknologi Malaysia (Ongoing)',
+    summary: 'Developing a remote OTDR-based Fresnel reflection optical fiber sensor system engineered to measure high-refractive-index (1.46–1.80) oil-based liquids via a two-layer normal-incidence optical reflection model.',
+    specs: [
+      ['Sensing Principle', 'Fresnel Reflection + OTDR'],
+      ['Target RI Range', '1.46 – 1.80 (Oil-Based Liquids)'],
+      ['Optical Model', 'Two-Layer Normal Incidence'],
+      ['Analysis Stack', 'MATLAB Signal Modeling']
+    ],
+    tradeoffs: [
+      'Addresses the ambiguity and low contrast standard bare-silica tips face when liquid refractive index approaches or exceeds the fiber core (~1.46).',
+      'Uses OTDR time-domain trace isolation to separate end-face Fresnel reflections from fiber splice and bend attenuation.',
+      'Paired with the interactive Hero Optics Playground and Oscilloscope OTDR mode on this site.'
+    ]
+  },
+  amr: {
+    ref: 'U8 • AMR-24V',
+    title: '24V Magnetic Sensor Board for AMR',
+    subtitle: 'Custom Industrial Hardware • UTM (May 2026)',
+    summary: 'Designed a 24V industrial-grade KiCad PCB for Autonomous Mobile Robot (AMR) magnetic tape line-following navigation, integrating a 16-channel Hall sensor array with isolated RS485 Modbus RTU communication.',
+    specs: [
+      ['Supply Voltage', '24V Industrial DC Rail'],
+      ['MCU & Sensing', 'PIC18F46K22 + 16-Ch Hall Array'],
+      ['Power Stage', 'LM2596 24V → 5V Buck'],
+      ['Fieldbus', 'Isolated MAX485 RS485 Modbus']
+    ],
+    tradeoffs: [
+      'Built natively for 24V factory AMR buses instead of 5V hobby logic to survive long cable runs and switching noise.',
+      'Used differential RS485 (MAX485) with Modbus RTU framing for noise-immune telemetry back to the AMR navigation controller.',
+      'Matched sensor pitch across all 16 Hall elements for smooth sub-centimeter lateral error calculation.'
+    ],
+    wbModel: 'amr'
+  },
+  robocon: {
+    ref: 'U9 • STM32-CAR',
+    title: 'ROBOCON Autocar Challenge Robot',
+    subtitle: 'Individual Hardware Build • UTM (Feb – Mar 2026)',
+    summary: 'Individually engineered an autonomous STM32 Blue Pill hybrid line-tracking and Bluetooth-controlled servo-arm vehicle with custom zero-jumper L293D motor driver and LM324N comparator PCBs.',
+    specs: [
+      ['Microcontroller', 'STM32F103C8T6 (Blue Pill)'],
+      ['Control Modes', 'Autonomous Line + HC-06 BT'],
+      ['Custom PCBs', 'Zero-Jumper L293D / LM324N'],
+      ['Scope', '100% Individual Build']
+    ],
+    tradeoffs: [
+      'Routed single-layer L293D and LM324N driver PCBs with zero jumper wires to improve mechanical reliability during rapid fabrication.',
+      'Offloaded IR sensor thresholding to hardware LM324N comparators to keep STM32 interrupt timing clean and predictable.',
+      'Combined autonomous line tracking with manual HC-06 Bluetooth override for servo-arm manipulation.'
+    ]
+  }
+};
+
+const caseBackdrop = document.getElementById('case-backdrop');
+const caseClose = document.getElementById('case-close');
+const caseRef = document.getElementById('case-ref');
+const caseTitle = document.getElementById('case-title');
+const caseSub = document.getElementById('case-subtitle');
+const caseSummary = document.getElementById('case-summary');
+const caseSpecs = document.getElementById('case-specs');
+const caseTradeoffs = document.getElementById('case-tradeoffs');
+const caseGalleryWrap = document.getElementById('case-gallery-wrap');
+const caseGallery = document.getElementById('case-gallery');
+const caseActions = document.getElementById('case-actions');
+const lightbox = document.getElementById('lightbox');
+const lightboxImg = document.getElementById('lightbox-img');
+const lightboxCap = document.getElementById('lightbox-caption');
+
+let cachedDronePhotos = null;
+
+async function loadSkyRacerGallery() {
+  caseGalleryWrap.style.display = 'block';
+  caseGallery.innerHTML = '<span class="section-sub">Loading build photos from sky-racer-drone...</span>';
+  try {
+    if (!cachedDronePhotos) {
+      const res = await fetch(CASE_STUDIES.skyracer.githubGallery);
+      if (!res.ok) throw new Error('GitHub API status ' + res.status);
+      const files = await res.json();
+      cachedDronePhotos = files.filter((f) => /\.(jpe?g|png|webp)$/i.test(f.name) && f.download_url);
+    }
+    if (!cachedDronePhotos.length) {
+      caseGalleryWrap.style.display = 'none';
+      return;
+    }
+    caseGallery.innerHTML = '';
+    cachedDronePhotos.forEach((file) => {
+      const img = document.createElement('img');
+      img.className = 'case-thumb';
+      img.src = file.download_url;
+      img.alt = file.name.replace(/\.[^.]+$/, '').replace(/[-_]/g, ' ');
+      img.loading = 'lazy';
+      img.addEventListener('click', () => {
+        lightboxImg.src = file.download_url;
+        lightboxCap.textContent = img.alt;
+        lightbox.classList.add('open');
+      });
+      caseGallery.appendChild(img);
+    });
+  } catch {
+    caseGallery.innerHTML = '<a class="card-link" href="https://github.com/vhmedofficial/sky-racer-drone#build-gallery" target="_blank" rel="noopener">Open Build Gallery on GitHub &rarr;</a>';
+  }
+}
+
+function openCaseModal(key) {
+  const data = CASE_STUDIES[key];
+  if (!data) return;
+  caseRef.textContent = data.ref;
+  caseTitle.textContent = data.title;
+  caseSub.textContent = data.subtitle;
+  caseSummary.textContent = data.summary;
+
+  caseSpecs.innerHTML = '';
+  data.specs.forEach(([k, v]) => {
+    const li = document.createElement('li');
+    const s1 = document.createElement('span'); s1.textContent = k;
+    const s2 = document.createElement('span'); s2.textContent = v;
+    li.append(s1, s2);
+    caseSpecs.appendChild(li);
+  });
+
+  caseTradeoffs.innerHTML = '';
+  data.tradeoffs.forEach((t) => {
+    const li = document.createElement('li');
+    li.textContent = t;
+    caseTradeoffs.appendChild(li);
+  });
+
+  caseActions.innerHTML = '';
+  if (data.wbModel) {
+    const wbBtn = document.createElement('button');
+    wbBtn.type = 'button';
+    wbBtn.className = 'action-btn';
+    wbBtn.textContent = 'Open in 3D Workbench →';
+    wbBtn.addEventListener('click', () => {
+      caseBackdrop.classList.remove('open');
+      window.dispatchEvent(new CustomEvent('wb-select', { detail: { model: data.wbModel, explode: 75 } }));
+      document.getElementById('workbench').scrollIntoView({ behavior: 'smooth' });
+    });
+    caseActions.appendChild(wbBtn);
+  }
+  if (data.repoUrl) {
+    const a = document.createElement('a');
+    a.className = 'card-link';
+    a.href = data.repoUrl;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = 'View Firmware Repository →';
+    caseActions.appendChild(a);
+  }
+
+  if (data.githubGallery) {
+    loadSkyRacerGallery();
+  } else {
+    caseGalleryWrap.style.display = 'none';
+    caseGallery.innerHTML = '';
+  }
+
+  caseBackdrop.classList.add('open');
+}
+
+document.querySelectorAll('[data-case]').forEach((btn) => {
+  btn.addEventListener('click', () => openCaseModal(btn.getAttribute('data-case')));
+});
+caseClose.addEventListener('click', () => caseBackdrop.classList.remove('open'));
+caseBackdrop.addEventListener('click', (e) => { if (e.target === caseBackdrop) caseBackdrop.classList.remove('open'); });
+document.getElementById('lightbox-close').addEventListener('click', () => lightbox.classList.remove('open'));
+lightbox.addEventListener('click', (e) => { if (e.target === lightbox) lightbox.classList.remove('open'); });
+
+/* ============================================================
+   CERTIFICATION CATEGORY FILTERS
+   ============================================================ */
+const certFilterBtns = document.querySelectorAll('[data-cert-filter]');
+const certCards = document.querySelectorAll('.cert-card');
+
+function applyCertFilter(cat) {
+  certFilterBtns.forEach((b) => b.classList.toggle('active', b.getAttribute('data-cert-filter') === cat));
+  certCards.forEach((card) => {
+    const cats = (card.getAttribute('data-cert-cat') || '').split(',');
+    const show = cat === 'all' || cats.includes(cat);
+    card.classList.toggle('hidden', !show);
+  });
+}
+
+certFilterBtns.forEach((btn) => {
+  btn.addEventListener('click', () => applyCertFilter(btn.getAttribute('data-cert-filter')));
+});
+applyCertFilter('core');
+
+/* ============================================================
+   5. INTERACTIVE RAY-OPTICS & FRESNEL HERO BACKGROUND
+   ============================================================ */
+function initOpticsHero() {
+  const canvas = document.getElementById('optics-canvas');
+  const ctx = canvas.getContext('2d');
+  const heroEl = document.getElementById('hero');
+  const iorSlider = document.getElementById('ior-slider');
+  const iorVal = document.getElementById('ior-val');
+  const shapeBtns = document.querySelectorAll('[data-optic]');
+
+  let W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const optic = { x: 0, y: 0, shape: 'prism', n: 1.58, angle: -0.18, dragging: false, dx: 0, dy: 0 };
+  let heroVisible = true;
+  let driftT = 0;
+
+  function resize() {
+    W = heroEl.clientWidth;
+    H = heroEl.clientHeight;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!optic.x) { optic.x = W * 0.8; optic.y = H * 0.44; }
+    renderOptics();
+  }
+
+  function getPolygon() {
+    const pts = [];
+    const cx = optic.x, cy = optic.y;
+    const rot = optic.angle + (REDUCED_MOTION ? 0 : Math.sin(driftT) * 0.04);
+    const cosR = Math.cos(rot), sinR = Math.sin(rot);
+    const pushRot = (lx, ly) => pts.push({ x: cx + lx * cosR - ly * sinR, y: cy + lx * sinR + ly * cosR });
+
+    if (optic.shape === 'prism') {
+      const R = Math.min(82, Math.max(54, W * 0.068));
+      for (let i = 0; i < 3; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI * 2) / 3;
+        pushRot(Math.cos(a) * R, Math.sin(a) * R);
+      }
+    } else if (optic.shape === 'lens') {
+      const halfH = 74, bulge = 26, steps = 12;
+      for (let i = 0; i <= steps; i++) { const t = (i / steps) * 2 - 1; pushRot(bulge * (1 - t * t), t * halfH); }
+      for (let i = steps - 1; i >= 1; i--) { const t = (i / steps) * 2 - 1; pushRot(-bulge * (1 - t * t), t * halfH); }
+    } else {
+      const hw = 105, hh = 24;
+      pushRot(-hw, -hh); pushRot(hw, -hh); pushRot(hw, hh); pushRot(-hw, hh);
+    }
+    return pts;
+  }
+
+  function intersectRayPoly(ox, oy, dx, dy, poly) {
+    let bestT = Infinity, hit = null;
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i], b = poly[(i + 1) % poly.length];
+      const ex = b.x - a.x, ey = b.y - a.y;
+      const denom = dx * ey - dy * ex;
+      if (Math.abs(denom) < 1e-7) continue;
+      const qpx = a.x - ox, qpy = a.y - oy;
+      const t = (qpx * ey - qpy * ex) / denom;
+      const u = (qpx * dy - qpy * dx) / denom;
+      if (t > 0.5 && u >= 0 && u <= 1 && t < bestT) {
+        bestT = t;
+        let nx = -ey, ny = ex;
+        const len = Math.hypot(nx, ny) || 1;
+        nx /= len; ny /= len;
+        const mx = (a.x + b.x) * 0.5, my = (a.y + b.y) * 0.5;
+        if ((mx - optic.x) * nx + (my - optic.y) * ny < 0) { nx = -nx; ny = -ny; }
+        hit = { t, x: ox + dx * t, y: oy + dy * t, nx, ny };
+      }
+    }
+    return hit;
+  }
+
+  function traceRay(ox, oy, dx, dy, nCur, intensity, depth, poly, hue) {
+    if (depth > 5 || intensity < 0.04) return;
+    const hit = intersectRayPoly(ox, oy, dx, dy, poly);
+    if (!hit) {
+      ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + dx * (W + H), oy + dy * (W + H));
+      ctx.strokeStyle = `hsla(${hue}, 92%, 64%, ${Math.min(0.62, intensity * 0.55)})`;
+      ctx.lineWidth = Math.max(1, intensity * 2.1); ctx.stroke();
+      return;
+    }
+
+    ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(hit.x, hit.y);
+    ctx.strokeStyle = `hsla(${hue}, 92%, 66%, ${Math.min(0.75, intensity * 0.65)})`;
+    ctx.lineWidth = Math.max(1.1, intensity * 2.3); ctx.stroke();
+
+    ctx.beginPath(); ctx.arc(hit.x, hit.y, 2.4, 0, Math.PI * 2);
+    ctx.fillStyle = `hsla(${hue}, 95%, 78%, ${intensity * 0.7})`; ctx.fill();
+
+    const entering = (dx * hit.nx + dy * hit.ny) < 0;
+    const nx = entering ? hit.nx : -hit.nx;
+    const ny = entering ? hit.ny : -hit.ny;
+    const n1 = entering ? 1.0 : optic.n;
+    const n2 = entering ? optic.n : 1.0;
+    const cosI = Math.min(1, Math.max(0, -(dx * nx + dy * ny)));
+    const eta = n1 / n2;
+    const k = 1 - eta * eta * (1 - cosI * cosI);
+    const rx = dx + 2 * cosI * nx, ry = dy + 2 * cosI * ny;
+    const r0 = Math.pow((n1 - n2) / (n1 + n2), 2);
+    const refl = r0 + (1 - r0) * Math.pow(1 - cosI, 5);
+
+    if (k < 0) {
+      traceRay(hit.x + rx * 0.6, hit.y + ry * 0.6, rx, ry, n1, intensity * 0.9, depth + 1, poly, 158);
+    } else {
+      const sq = Math.sqrt(k);
+      let tx = eta * dx + (eta * cosI - sq) * nx;
+      let ty = eta * dy + (eta * cosI - sq) * ny;
+      const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
+      traceRay(hit.x + tx * 0.6, hit.y + ty * 0.6, tx, ty, n2, intensity * (1 - refl), depth + 1, poly, hue);
+      if (intensity * Math.max(refl, 0.12) > 0.05) {
+        traceRay(hit.x + rx * 0.6, hit.y + ry * 0.6, rx, ry, n1, intensity * Math.max(refl, 0.15), depth + 1, poly, 160);
+      }
+    }
+  }
+
+  function renderOptics() {
+    ctx.clearRect(0, 0, W, H);
+    const poly = getPolygon();
+    ctx.save();
+    ctx.beginPath();
+    poly.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
+    ctx.lineWidth = 1.5;
+    ctx.fill(); ctx.stroke();
+    ctx.font = '600 11px ui-monospace, monospace';
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.72)';
+    ctx.fillText(`n=${optic.n.toFixed(2)}`, optic.x - 20, optic.y + 4);
+    ctx.restore();
+
+    const rayCount = 5, spread = 16;
+    const baseY = optic.y - ((rayCount - 1) * spread) / 2;
+    const aimAngle = Math.atan2(optic.y - (H * 0.45), optic.x + 80) * 0.35;
+    const dx = Math.cos(aimAngle), dy = Math.sin(aimAngle);
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < rayCount; i++) {
+      traceRay(-10, baseY + i * spread, dx, dy, 1.0, 0.9, 0, poly, 192 + i * 7);
+    }
+    ctx.restore();
+  }
+
+  function getCoords(e) {
+    const r = canvas.getBoundingClientRect();
+    const t = e.touches ? e.touches[0] : e;
+    return { x: t.clientX - r.left, y: t.clientY - r.top };
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    const p = getCoords(e);
+    if (Math.hypot(p.x - optic.x, p.y - optic.y) < 110) {
+      optic.dragging = true;
+      optic.dx = optic.x - p.x;
+      optic.dy = optic.y - p.y;
+      canvas.setPointerCapture(e.pointerId);
+    } else {
+      optic.x = p.x; optic.y = p.y; renderOptics();
+    }
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!optic.dragging) return;
+    const p = getCoords(e);
+    optic.x = Math.max(60, Math.min(W - 60, p.x + optic.dx));
+    optic.y = Math.max(50, Math.min(H - 60, p.y + optic.dy));
+    renderOptics();
+  });
+  canvas.addEventListener('pointerup', () => { optic.dragging = false; });
+
+  iorSlider.addEventListener('input', () => {
+    optic.n = parseFloat(iorSlider.value);
+    iorVal.textContent = optic.n.toFixed(2);
+    renderOptics();
+  });
+  shapeBtns.forEach((b) => {
+    b.addEventListener('click', () => {
+      shapeBtns.forEach((x) => x.classList.remove('active'));
+      b.classList.add('active');
+      optic.shape = b.getAttribute('data-optic');
+      renderOptics();
+    });
+  });
+
+  window.addEventListener('resize', resize);
+  resize();
+
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver((en) => { heroVisible = en[0].isIntersecting; }, { threshold: 0.05 }).observe(heroEl);
+  }
+  if (!REDUCED_MOTION) {
+    (function loop() {
+      if (heroVisible && !optic.dragging) { driftT += 0.014; renderOptics(); }
+      requestAnimationFrame(loop);
+    })();
+  }
+}
+
+/* ============================================================
+   3. PHOSPHOR OSCILLOSCOPE & LIVE PID SANDBOX
+   ============================================================ */
+function initScopeSandbox() {
+  const canvas = document.getElementById('scope-canvas');
+  const ctx = canvas.getContext('2d');
+  const modeLabel = document.getElementById('scope-mode-label');
+  const metricsLabel = document.getElementById('scope-metrics');
+  const modeBtns = document.querySelectorAll('[data-scope-mode]');
+
+  let mode = 'pid', scopeVisible = true, phase = 0;
+  let angle = 28, vel = 0, integral = 0, prevErr = 28, peakOvershoot = 0;
+  const history = new Array(260).fill(0);
+
+  let filterOn = true, filtLast = 0;
+  const rawBuf = new Array(260).fill(0);
+  const filtBuf = new Array(260).fill(0);
+
+  const kpEl = document.getElementById('kp-slider'), kpVal = document.getElementById('kp-val');
+  const kiEl = document.getElementById('ki-slider'), kiVal = document.getElementById('ki-val');
+  const kdEl = document.getElementById('kd-slider'), kdVal = document.getElementById('kd-val');
+  const pwmF = document.getElementById('pwm-freq-slider'), pwmFVal = document.getElementById('pwm-freq-val');
+  const pwmD = document.getElementById('pwm-duty-slider'), pwmDVal = document.getElementById('pwm-duty-val');
+  const adcN = document.getElementById('adc-noise-slider'), adcNVal = document.getElementById('adc-noise-val');
+  const adcA = document.getElementById('adc-alpha-slider'), adcAVal = document.getElementById('adc-alpha-val');
+  const filterBtn = document.getElementById('adc-filter-btn');
+
+  function setPid(kp, ki, kd) {
+    kpEl.value = kp; kiEl.value = ki; kdEl.value = kd;
+    angle = 35; vel = 0; integral = 0; prevErr = 35; peakOvershoot = 0;
+  }
+
+  document.getElementById('pid-gust-btn').addEventListener('click', () => {
+    angle += (Math.random() > 0.3 ? 35 : -35); peakOvershoot = 0;
+  });
+  document.getElementById('pid-tuned-btn').addEventListener('click', () => setPid(3.6, 0.4, 1.8));
+  document.getElementById('pid-osc-btn').addEventListener('click', () => setPid(10.5, 2.2, 0.1));
+  document.getElementById('pid-slow-btn').addEventListener('click', () => setPid(0.8, 0.0, 3.8));
+  filterBtn.addEventListener('click', () => {
+    filterOn = !filterOn;
+    filterBtn.textContent = filterOn ? 'Noise Filter: ON' : 'Noise Filter: OFF';
+  });
+
+  modeBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      modeBtns.forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      mode = btn.getAttribute('data-scope-mode');
+      document.getElementById('ctrl-pid').style.display = mode === 'pid' ? 'block' : 'none';
+      document.getElementById('ctrl-pwm').style.display = mode === 'pwm' ? 'block' : 'none';
+      document.getElementById('ctrl-adc').style.display = mode === 'adc' ? 'block' : 'none';
+      if (mode === 'pid') angle = 32;
+    });
+  });
+
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver((en) => { scopeVisible = en[0].isIntersecting; }, { threshold: 0.05 }).observe(canvas);
+  }
+
+  function frame() {
+    requestAnimationFrame(frame);
+    if (!scopeVisible) return;
+
+    const w = canvas.width, h = canvas.height;
+    ctx.fillStyle = '#04100a'; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#0d2b1e'; ctx.lineWidth = 1;
+    for (let x = 0; x <= w; x += 60) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    for (let y = 0; y <= h; y += 45) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+    ctx.strokeStyle = '#184b36'; ctx.setLineDash([5, 5]);
+    ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke(); ctx.setLineDash([]);
+
+    if (mode === 'pid') {
+      const kp = parseFloat(kpEl.value), ki = parseFloat(kiEl.value), kd = parseFloat(kdEl.value);
+      kpVal.textContent = kp.toFixed(1); kiVal.textContent = ki.toFixed(1); kdVal.textContent = kd.toFixed(1);
+
+      const dt = 0.028, err = -angle;
+      integral = Math.max(-40, Math.min(40, integral + err * dt));
+      const deriv = (err - prevErr) / dt; prevErr = err;
+      const u = kp * err + ki * integral + kd * deriv;
+      vel = Math.max(-180, Math.min(180, vel + (u * 1.35 - vel * 0.35) * dt));
+      angle = Math.max(-55, Math.min(55, angle + vel * dt));
+      if (angle < 0) peakOvershoot = Math.max(peakOvershoot, Math.abs(angle));
+      history.push(angle); history.shift();
+
+      modeLabel.textContent = `CH1: DRONE PITCH PID  |  Kp=${kp.toFixed(1)} Ki=${ki.toFixed(1)} Kd=${kd.toFixed(1)}`;
+      metricsLabel.textContent = `PITCH: ${angle.toFixed(1)}°  |  OVERSHOOT: ${peakOvershoot.toFixed(1)}°`;
+
+      ctx.save(); ctx.beginPath(); ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.4;
+      ctx.shadowBlur = 10; ctx.shadowColor = '#34d399';
+      for (let i = 0; i < history.length; i++) {
+        const x = (i / (history.length - 1)) * (w - 150);
+        const y = h / 2 - (history[i] / 55) * (h * 0.42);
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke(); ctx.restore();
+
+      const cx = w - 76, cy = h / 2;
+      ctx.save(); ctx.translate(cx, cy);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)'; ctx.beginPath(); ctx.arc(0, 0, 48, 0, Math.PI * 2); ctx.stroke();
+      ctx.rotate((angle * Math.PI) / 180);
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(-36, 0); ctx.lineTo(36, 0); ctx.stroke();
+      ctx.fillStyle = '#34d399'; ctx.fillRect(-10, -6, 20, 12);
+      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(-44, -8); ctx.lineTo(-28, -8); ctx.moveTo(28, -8); ctx.lineTo(44, -8); ctx.stroke();
+      ctx.restore();
+    } else if (mode === 'pwm') {
+      const freq = parseFloat(pwmF.value), duty = parseFloat(pwmD.value) / 100;
+      pwmFVal.textContent = `${freq.toFixed(1)} kHz`; pwmDVal.textContent = `${Math.round(duty * 100)}%`;
+      modeLabel.textContent = `CH2: IRLZ44N LOW-SIDE PWM  |  ${freq.toFixed(1)} kHz`;
+      metricsLabel.textContent = `DUTY: ${Math.round(duty * 100)}%  |  V_AVG (1S 3.7V): ${(3.7 * duty).toFixed(2)} V`;
+
+      ctx.save(); ctx.beginPath(); ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.4;
+      ctx.shadowBlur = 10; ctx.shadowColor = '#34d399';
+      for (let x = 0; x <= w; x += 2) {
+        const cyc = ((x / w) * freq + phase * 0.12) % 1;
+        const y = cyc < duty ? h * 0.22 : h * 0.78;
+        x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke(); ctx.restore();
+    } else {
+      const noise = parseFloat(adcN.value) / 100, alpha = parseFloat(adcA.value);
+      adcNVal.textContent = `${Math.round(noise * 100)}%`; adcAVal.textContent = alpha.toFixed(2);
+      const frac = (phase * 0.012) % 1;
+      const peak = Math.exp(-Math.pow((frac - 0.35) * 18, 2)) * 0.95;
+      const sample = (0.45 - frac * 0.65) + peak + (Math.random() - 0.5) * noise * 1.1;
+      filtLast = filtLast + alpha * (sample - filtLast);
+      rawBuf.push(sample); rawBuf.shift(); filtBuf.push(filtLast); filtBuf.shift();
+
+      modeLabel.textContent = `CH3: OTDR FRESNEL BACKSCATTER  |  FILTER: ${filterOn ? 'EMA LOW-PASS' : 'RAW ADC'}`;
+      metricsLabel.textContent = `NOISE: ${Math.round(noise * 100)}%  |  ALPHA: ${alpha.toFixed(2)}`;
+
+      ctx.beginPath();
+      ctx.strokeStyle = filterOn ? 'rgba(52, 211, 153, 0.25)' : '#34d399';
+      ctx.lineWidth = filterOn ? 1.2 : 2.2;
+      for (let i = 0; i < rawBuf.length; i++) {
+        const x = (i / (rawBuf.length - 1)) * w;
+        const y = h * 0.56 - rawBuf[i] * (h * 0.32);
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      if (filterOn) {
+        ctx.save(); ctx.beginPath(); ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
+        ctx.shadowBlur = 10; ctx.shadowColor = '#38bdf8';
+        for (let i = 0; i < filtBuf.length; i++) {
+          const x = (i / (filtBuf.length - 1)) * w;
+          const y = h * 0.56 - filtBuf[i] * (h * 0.32);
+          i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.stroke(); ctx.restore();
+      }
+    }
+    if (!REDUCED_MOTION) phase += 0.35;
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ============================================================
+   4. DUAL-BOOT SERIAL DEBUG MONITOR (115200 BAUD)
+   ============================================================ */
+const serialBackdrop = document.getElementById('serial-backdrop');
+const serialOut = document.getElementById('serial-out');
+const serialInput = document.getElementById('serial-input');
+let serialBooted = false;
+
+function sPrint(text, cls = '') {
+  const div = document.createElement('div');
+  if (cls) div.className = cls;
+  div.textContent = text;
+  serialOut.appendChild(div);
+  serialOut.scrollTop = serialOut.scrollHeight;
+}
+
+function sLink(label, href) {
+  const div = document.createElement('div');
+  const a = document.createElement('a');
+  a.className = 's-link'; a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = label;
+  div.appendChild(a); serialOut.appendChild(div);
+  serialOut.scrollTop = serialOut.scrollHeight;
+}
+
+function toggleSerial(force) {
+  const open = typeof force === 'boolean' ? force : !serialBackdrop.classList.contains('open');
+  serialBackdrop.classList.toggle('open', open);
+  if (open) {
+    if (!serialBooted) {
+      serialBooted = true;
+      sPrint('[0.000] PORTFOLIO BOOTLOADER v3.1 — 115200 8N1', 's-dim');
+      sPrint('[0.042] MCU: ESP32-S3 / STM32 / ROS 2 HUMBLE READY');
+      sPrint('[0.088] TYPE A COMMAND OR CLICK A CHIP BELOW (help, ls projects/, cat resume.txt)');
+    }
+    setTimeout(() => serialInput.focus(), 30);
+  }
+}
+
+function runSerialCommand(raw) {
+  const cmd = raw.trim().toLowerCase();
+  if (!cmd) return;
+  sPrint(`ahmed@a2tech:~$ ${raw}`, 's-cmd');
+  if (cmd === 'help') {
+    sPrint('Commands: ls projects/ | cat resume.txt | inspect --pcb | status | otdr --spec | xray | clear');
+  } else if (cmd === 'ls projects/' || cmd === 'ls') {
+    sPrint('drwxr-xr-x  U1  reliable-mcp-server/          [Python, MCP SDK v2, SQLite]');
+    sPrint('drwxr-xr-x  U2  sky-racer-drone/              [ESP32-S3/C3, KiCad, 98g STL]');
+    sPrint('drwxr-xr-x  U3  a2bot-ros2-fleet/             [ROS 2 Humble, RPi4, 15 units]');
+    sPrint('drwxr-xr-x  U4  smart-ventilation-idp/        [ESP32, KiCad, BME680, Solar]');
+    sPrint('drwxr-xr-x  U5  otdr-fresnel-sensor-fyp/      [OTDR, n=1.46-1.80, MATLAB]');
+    sPrint('drwxr-xr-x  U8  amr-24v-magnetic-board/       [KiCad 24V, PIC18F, RS485]');
+    sLink('-> Open GitHub Repositories', 'https://github.com/vhmedofficial?tab=repositories');
+  } else if (cmd === 'cat resume.txt' || cmd === 'resume') {
+    sPrint('NAME:      Ahmed Montaser Mohamed Osman');
+    sPrint('ROLE:      Junior Electrical Engineer (Part-Time) @ A2TECH Sdn. Bhd.');
+    sPrint('DEGREE:    B.Eng. Electrical Engineering @ UTM (Expected Feb 2028)');
+    sPrint('EMAIL:     ' + EMAIL_ADDR);
+    sLink('-> Download Full CV (CV.pdf)', './CV.pdf');
+  } else if (cmd === 'inspect --pcb' || cmd === 'pcb') {
+    sPrint('+-----------------------+      +-----------------------+');
+    sPrint('| 24V / 12V / 1S LiPo   | ---> | LM2596 / 5V BOOST     |');
+    sPrint('+-----------------------+      +-----------+-----------+');
+    sPrint('                                           | 5V / 3.3V Logic');
+    sPrint('  [IRLZ44N Low-Side FET] <--- PWM --- [ESP32-S3 / STM32 / PIC18F]');
+    sPrint('  [BME680 / Hall Array ] --- I2C/RS485 ---^');
+    sPrint('Tip: Click "X-Ray Gerber" in the navbar to inspect copper planes.', 's-warn');
+  } else if (cmd === 'status') {
+    sPrint('SYSTEM: ONLINE | X-RAY: ' + (document.body.classList.contains('gerber-xray') ? 'ACTIVE' : 'OFF') + ' | REDUCED_MOTION: ' + REDUCED_MOTION);
+    sPrint('ACTIVE: FYP OTDR Sensor, A2Bot Hardware Redesign, X2CATOR Harness');
+  } else if (cmd === 'otdr --spec') {
+    sPrint('FYP MODEL: Two-Layer Normal-Incidence Fresnel Reflection Optical Fiber Sensor');
+    sPrint('TARGET RI: 1.46 to 1.80 (Oil-Based Liquids) | INSTRUMENT: OTDR');
+  } else if (cmd === 'xray') {
+    xrayToggle.click();
+    sPrint('Toggled Gerber X-Ray mode.', 's-warn');
+  } else if (cmd === 'clear') {
+    serialOut.innerHTML = '';
+  } else {
+    sPrint(`sh: command not found: ${raw} (try 'help')`, 's-warn');
+  }
+}
+
+document.getElementById('serial-toggle').addEventListener('click', () => toggleSerial());
+document.getElementById('serial-close').addEventListener('click', () => toggleSerial(false));
+serialBackdrop.addEventListener('click', (e) => { if (e.target === serialBackdrop) toggleSerial(false); });
+document.querySelectorAll('[data-run]').forEach((b) => {
+  b.addEventListener('click', () => runSerialCommand(b.getAttribute('data-run')));
+});
+serialInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { runSerialCommand(serialInput.value); serialInput.value = ''; }
+});
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (lightbox.classList.contains('open')) lightbox.classList.remove('open');
+    else if (caseBackdrop.classList.contains('open')) caseBackdrop.classList.remove('open');
+    else if (serialBackdrop.classList.contains('open')) toggleSerial(false);
+  } else if (e.key === '`' && document.activeElement.tagName !== 'INPUT') {
+    e.preventDefault(); toggleSerial();
+  }
+});
+
+/* ============================================================
+   2. LAZY-LOADED THREE.JS 3D WORKBENCH + CAD MODEL SWITCHER
+   ============================================================ */
+const WB_MODELS = {
+  drone: {
+    stlLink: './drone-chassis.STL',
+    repoLink: 'https://github.com/vhmedofficial/sky-racer-drone',
+    parts: {
+      p1: { num: '01', label: 'Airframe', kicker: 'SKY-RACER 01 • AIRFRAME', title: '3D-Printed Micro-Quad Chassis (STL)', desc: 'Custom SolidWorks airframe printed on Bambu Lab and hand-trimmed post-print to shave 11g off total mass while keeping arms stiff for PID stability.', specs: [['Trimmed Mass', '109g → 98g (-10.1%)'], ['CAD File', 'drone-chassis.STL'], ['Award', 'Top Token Award (UTM)']] },
+      p2: { num: '02', label: 'Flight PCB', kicker: 'SKY-RACER 02 • AVIONICS', title: 'Custom KiCad PCB + XIAO ESP32-S3', desc: 'Hand-soldered custom PCB hosting the Seeed Studio ESP32-S3 flight MCU, IMU, MOSFET stages, and kit-supplied 5V boost converter.', specs: [['Flight MCU', 'Seeed XIAO ESP32-S3'], ['Controller', 'ESP32-C3 ESP-NOW'], ['Logic Supply', '5V Step-Up Boost']] },
+      p3: { num: '03', label: '1S LiPo', kicker: 'SKY-RACER 03 • POWER', title: '1S (3.7V) High-Discharge LiPo Pouch', desc: 'Lightweight 1S LiPo pouch chosen over Li-ion cells for burst current delivery under the 98g weight budget.', specs: [['Nominal / Max', '3.7V / 4.2V (1S)'], ['Regulation', 'Boost → 5V MCU/IMU'], ['Mount', 'Low-CG Underslung']] },
+      p4: { num: '04', label: 'Propulsion', kicker: 'SKY-RACER 04 • PROPULSION', title: '4x Coreless Brushed Motors & Props', desc: 'Low-side MOSFET PWM drive stages tuned in Betaflight for stable hover and rapid pitch/roll recovery.', specs: [['Control Loop', 'Betaflight PID'], ['Drive', 'Low-Side MOSFET PWM'], ['Layout', 'Symmetric X-Frame']] }
+    }
+  },
+  a2bot: {
+    stlLink: null,
+    repoLink: null,
+    parts: {
+      p1: { num: '01', label: 'Base Deck', kicker: 'A2BOT 01 • CHASSIS', title: 'Differential-Drive Mobile Base', desc: 'Ruggedized educational AMR chassis deployed across a 15-unit ROS 2 fleet at A2TECH Sdn. Bhd.', specs: [['Fleet Volume', '15 Units Built'], ['Drive', '2WD Differential + Caster'], ['Harnesses', 'Custom Labeled Looms']] },
+      p2: { num: '02', label: '12V/5V Power', kicker: 'A2BOT 02 • POWER', title: '12V-to-5V Dual-Rail Power Deck', desc: 'Isolated 12V motor distribution and regulated 5V high-current bus preventing Raspberry Pi 4 brownouts.', specs: [['Main Rail', '12V Battery Input'], ['Compute Rail', '5V Regulated Buck'], ['Design', 'KiCad Schematics + BOM']] },
+      p3: { num: '03', label: 'RPi4 + Nano', kicker: 'A2BOT 03 • COMPUTE', title: 'Dual-Compute ROS 2 Humble Stack', desc: 'Raspberry Pi 4 handles ROS 2 SLAM and navigation while Arduino Nano manages deterministic low-level motor/encoder loops.', specs: [['High-Level', 'Raspberry Pi 4 (ROS 2)'], ['Low-Level', 'Arduino Nano'], ['Sensors', 'IMU + Camera']] },
+      p4: { num: '04', label: '2D LiDAR', kicker: 'A2BOT 04 • PERCEPTION', title: 'Top-Mounted 360° 2D LiDAR Turret', desc: 'Unobstructed 360° planar laser scanner feeding SLAM Toolbox and Nav2 obstacle avoidance.', specs: [['Mapping', 'SLAM Toolbox'], ['Middleware', 'ROS 2 Humble'], ['Mounting', 'Elevated Standoff Ring']] }
+    }
+  },
+  amr: {
+    stlLink: null,
+    repoLink: null,
+    parts: {
+      p1: { num: '01', label: '24V PCB', kicker: 'AMR BOARD 01 • SUBSTRATE', title: '24V Industrial KiCad PCB', desc: 'Custom KiCad layout engineered for factory-floor Autonomous Mobile Robot magnetic tape guidance.', specs: [['Supply Rail', '24V Industrial DC'], ['EDA Tool', 'KiCad'], ['Role', 'AMR Line Following']] },
+      p2: { num: '02', label: '16-Ch Hall', kicker: 'AMR BOARD 02 • SENSORS', title: '16-Channel Hall Effect Sensor Array', desc: 'Linearly spaced Hall sensor bar detecting magnetic guide tape position for continuous lateral error feedback.', specs: [['Channels', '16 Hall Sensors'], ['Target', 'Industrial Magnetic Tape'], ['Output', 'Digital Tracking Vector']] },
+      p3: { num: '03', label: 'LM2596 5V', kicker: 'AMR BOARD 03 • POWER', title: 'LM2596 24V-to-5V Buck Stage', desc: 'High-efficiency step-down regulator converting noisy 24V AMR battery buses into clean 5V logic power.', specs: [['Input / Out', '24V DC → 5V Regulated'], ['Regulator', 'LM2596 Buck'], ['Protection', 'Input Filtering & Reverse']] },
+      p4: { num: '04', label: 'PIC + RS485', kicker: 'AMR BOARD 04 • COMMS', title: 'PIC18F46K22 + Isolated MAX485', desc: 'Microcontroller sampling all 16 channels and streaming noise-immune telemetry over RS485 Modbus RTU.', specs: [['MCU', 'PIC18F46K22'], ['Transceiver', 'Isolated MAX485'], ['Protocol', 'RS485 Modbus RTU']] }
+    }
+  }
+};
+
+const workbenchEl = document.getElementById('workbench');
+const stage = document.getElementById('cad-stage');
+const statusEl = document.getElementById('cad-status');
+const pinsLayer = document.getElementById('cad-pins-layer');
+const explodeSlider = document.getElementById('explode-slider');
+const explodeVal = document.getElementById('explode-val');
+const wireBtn = document.getElementById('cad-wire-btn');
+const spinBtn = document.getElementById('cad-spin-btn');
+const flipBtn = document.getElementById('cad-flip-btn');
+const resetBtn = document.getElementById('cad-reset-btn');
+const stlLinkEl = document.getElementById('cad-stl-link');
+const repoLinkEl = document.getElementById('cad-repo-link');
+const modelTabs = document.querySelectorAll('[data-cad-model]');
+
+const inspKicker = document.getElementById('insp-kicker');
+const inspTitle = document.getElementById('insp-title');
+const inspDesc = document.getElementById('insp-desc');
+const inspSpecs = document.getElementById('insp-specs');
+
+let wbBooted = false, autoSpin = !REDUCED_MOTION, wireframe = false;
+let targetExplode = 0, currentExplode = 0;
+let activeModel = 'drone', selectedPart = 'p1';
+let THREE, STLLoader, OrbitControls;
+let renderer, scene, camera, controls, rootGroup;
+let modelContainers = {}, activeParts = {}, activeMats = [], activeAnchors = {}, pinEls = {};
+let cachedDroneGeom = null;
+
+if (!autoSpin) { spinBtn.textContent = 'Auto-Spin: Off'; spinBtn.classList.remove('on'); }
+
+function updateInspector(partKey) {
+  selectedPart = partKey;
+  const meta = WB_MODELS[activeModel].parts[partKey];
+  if (!meta) return;
+  inspKicker.textContent = meta.kicker;
+  inspTitle.textContent = meta.title;
+  inspDesc.textContent = meta.desc;
+  inspSpecs.innerHTML = '';
+  meta.specs.forEach(([k, v]) => {
+    const li = document.createElement('li');
+    const s1 = document.createElement('span'); s1.textContent = k;
+    const s2 = document.createElement('span'); s2.textContent = v;
+    li.append(s1, s2); inspSpecs.appendChild(li);
+  });
+  Object.entries(pinEls).forEach(([k, el]) => el.classList.toggle('active', k === partKey));
+}
+
+function buildPinsForModel(modelKey) {
+  pinsLayer.innerHTML = '';
+  pinEls = {};
+  Object.entries(WB_MODELS[modelKey].parts).forEach(([k, meta]) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'cad-pin' + (k === 'p1' ? ' active' : '');
+    btn.innerHTML = `<span>${meta.num}</span> ${meta.label}`;
+    btn.addEventListener('click', (e) => { e.stopPropagation(); updateInspector(k); });
+    pinsLayer.appendChild(btn);
+    pinEls[k] = btn;
+  });
+  stlLinkEl.style.display = WB_MODELS[modelKey].stlLink ? 'inline' : 'none';
+  repoLinkEl.style.display = WB_MODELS[modelKey].repoLink ? 'inline' : 'none';
+  updateInspector('p1');
+}
+
+function switchCadModel(modelKey) {
+  activeModel = modelKey;
+  modelTabs.forEach((b) => b.classList.toggle('active', b.getAttribute('data-cad-model') === modelKey));
+  if (!wbBooted) { bootWorkbench(); return; }
+
+  Object.entries(modelContainers).forEach(([k, grp]) => { grp.visible = (k === modelKey); });
+  buildPinsForModel(modelKey);
+}
+
+async function bootWorkbench() {
+  if (wbBooted) return;
+  wbBooted = true;
+  statusEl.textContent = 'Lazy-loading Three.js + CAD geometry...';
+
+  try {
+    const [tMod, stlMod, orbMod] = await Promise.all([
+      import('three'),
+      import('three/addons/loaders/STLLoader.js'),
+      import('three/addons/controls/OrbitControls.js')
+    ]);
+    THREE = tMod;
+    STLLoader = stlMod.STLLoader;
+    OrbitControls = orbMod.OrbitControls;
+  } catch {
+    statusEl.textContent = '3D engine could not load offline — use the Download STL link below.';
+    return;
+  }
+
+  const w = stage.clientWidth || 620, h = stage.clientHeight || 410;
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(44, w / h, 0.05, 100);
+  camera.position.set(3.9, 2.7, 3.9);
+
+  try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); }
+  catch { statusEl.textContent = 'WebGL unavailable — use Download STL below.'; return; }
+
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(w, h);
+  stage.appendChild(renderer.domElement);
+
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.dampingFactor = 0.06;
+  controls.minDistance = 1.6; controls.maxDistance = 12;
+
+  scene.add(new THREE.HemisphereLight(0xdbeafe, 0x0f172a, 1.05));
+  const l1 = new THREE.DirectionalLight(0x38bdf8, 1.7); l1.position.set(5, 8, 6); scene.add(l1);
+  const l2 = new THREE.DirectionalLight(0x34d399, 1.15); l2.position.set(-6, 4, -5); scene.add(l2);
+  const l3 = new THREE.DirectionalLight(0xffffff, 0.65); l3.position.set(0, -5, 4); scene.add(l3);
+
+  const grid = new THREE.GridHelper(7, 18, 0x38bdf8, 0x1a2636);
+  grid.position.y = -1.35;
+  scene.add(grid);
+
+  rootGroup = new THREE.Group();
+  scene.add(rootGroup);
+
+  const makeMat = (opts) => { const m = new THREE.MeshStandardMaterial(opts); activeMats.push(m); return m; };
+
+  /* MODEL 1: SKY-RACER DRONE (real ./drone-chassis.STL) */
+  const droneRoot = new THREE.Group();
+  const dFrame = new THREE.Group();
+  const dFrameMat = makeMat({ color: 0x38bdf8, metalness: 0.35, roughness: 0.32 });
+  droneRoot.add(dFrame);
+
+  new STLLoader().load(
+    './drone-chassis.STL',
+    (geom) => {
+      geom.computeVertexNormals(); geom.center(); geom.computeBoundingBox();
+      const sz = new THREE.Vector3(); geom.boundingBox.getSize(sz);
+      const scale = 3.2 / (Math.max(sz.x, sz.y, sz.z) || 1);
+      cachedDroneGeom = geom;
+      const mesh = new THREE.Mesh(geom, dFrameMat);
+      mesh.scale.setScalar(scale); mesh.rotation.x = -Math.PI / 2;
+      dFrame.add(mesh);
+      statusEl.classList.add('hidden');
+    },
+    undefined,
+    () => {
+      const b1 = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.1, 0.24), dFrameMat); b1.rotation.y = Math.PI / 4;
+      const b2 = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.1, 0.24), dFrameMat); b2.rotation.y = -Math.PI / 4;
+      dFrame.add(b1, b2); statusEl.classList.add('hidden');
+    }
+  );
+
+  const dPcb = new THREE.Group();
+  dPcb.add(new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.06, 1.05), makeMat({ color: 0x10b981, metalness: 0.28, roughness: 0.4 })));
+  const esp = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.1, 0.52), makeMat({ color: 0xcbd5e1, metalness: 0.8, roughness: 0.25 }));
+  esp.position.set(0, 0.08, -0.08); dPcb.add(esp);
+  const boost = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.1, 0.22), makeMat({ color: 0x1e293b, metalness: 0.5, roughness: 0.35 }));
+  boost.position.set(0.28, 0.08, 0.28); dPcb.add(boost);
+  dPcb.position.y = 0.22; droneRoot.add(dPcb);
+
+  const dBat = new THREE.Group();
+  dBat.add(new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.16, 0.54), makeMat({ color: 0x94a3b8, metalness: 0.72, roughness: 0.26 })));
+  const kap = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.17, 0.55), makeMat({ color: 0xf59e0b, roughness: 0.5 }));
+  kap.position.x = 0.36; dBat.add(kap); dBat.position.y = -0.24; droneRoot.add(dBat);
+
+  const dMotors = new THREE.Group(), motorPods = [];
+  const motMat = makeMat({ color: 0xe2e8f0, metalness: 0.75, roughness: 0.25 });
+  const propMat = makeMat({ color: 0x38bdf8, metalness: 0.2, roughness: 0.35, transparent: true, opacity: 0.85 });
+  [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sz]) => {
+    const pod = new THREE.Group();
+    pod.add(new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.34, 16), motMat));
+    const pr = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.025, 0.1), propMat); pr.position.y = 0.22; pod.add(pr);
+    pod.userData = { sx, sz, bx: sx * 1.04, bz: sz * 1.04, by: 0.06 };
+    pod.position.set(pod.userData.bx, pod.userData.by, pod.userData.bz);
+    dMotors.add(pod); motorPods.push(pod);
+  });
+  droneRoot.add(dMotors);
+  rootGroup.add(droneRoot);
+
+  /* MODEL 2: A2BOT ROS 2 DUAL-COMPUTE PLATFORM */
+  const a2Root = new THREE.Group(); a2Root.visible = false;
+  const a2Base = new THREE.Group();
+  a2Base.add(new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.35, 0.12, 32), makeMat({ color: 0x1e293b, metalness: 0.4, roughness: 0.45 })));
+  [-1, 1].forEach((s) => {
+    const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.18, 24), makeMat({ color: 0x38bdf8, roughness: 0.5 }));
+    wh.rotation.z = Math.PI / 2; wh.position.set(s * 1.38, -0.08, 0); a2Base.add(wh);
+  });
+  a2Root.add(a2Base);
+
+  const a2Pwr = new THREE.Group();
+  a2Pwr.add(new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.14, 1.1), makeMat({ color: 0xf59e0b, metalness: 0.3, roughness: 0.45 })));
+  a2Pwr.position.y = 0.24; a2Root.add(a2Pwr);
+
+  const a2Comp = new THREE.Group();
+  a2Comp.add(new THREE.Mesh(new THREE.CylinderGeometry(1.22, 1.22, 0.08, 32), makeMat({ color: 0x334155, metalness: 0.35, roughness: 0.4 })));
+  const rpi = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.14, 0.65), makeMat({ color: 0x10b981, metalness: 0.25, roughness: 0.4 }));
+  rpi.position.set(-0.2, 0.12, 0); a2Comp.add(rpi);
+  const nano = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.08, 0.22), makeMat({ color: 0x38bdf8, metalness: 0.3, roughness: 0.4 }));
+  nano.position.set(0.62, 0.1, 0); a2Comp.add(nano);
+  a2Comp.position.y = 0.58; a2Root.add(a2Comp);
+
+  const a2Lidar = new THREE.Group();
+  a2Lidar.add(new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.26, 24), makeMat({ color: 0x0f172a, metalness: 0.6, roughness: 0.3 })));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.03, 12, 32), makeMat({ color: 0x34d399, emissive: 0x0a4432 }));
+  ring.rotation.x = Math.PI / 2; a2Lidar.add(ring);
+  a2Lidar.position.y = 0.94; a2Root.add(a2Lidar);
+  rootGroup.add(a2Root);
+
+  /* MODEL 3: 24V AMR MAGNETIC SENSOR BOARD */
+  const amrRoot = new THREE.Group(); amrRoot.visible = false;
+  const amrPcb = new THREE.Group();
+  amrPcb.add(new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.08, 0.95), makeMat({ color: 0x065f46, metalness: 0.25, roughness: 0.38 })));
+  amrRoot.add(amrPcb);
+
+  const amrHalls = new THREE.Group();
+  const hallMat = makeMat({ color: 0x38bdf8, metalness: 0.5, roughness: 0.3 });
+  for (let i = 0; i < 16; i++) {
+    const hChip = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.14), hallMat);
+    hChip.position.set(-1.5 + i * 0.2, -0.09, 0.32);
+    amrHalls.add(hChip);
+  }
+  amrRoot.add(amrHalls);
+
+  const amrBuck = new THREE.Group();
+  amrBuck.add(new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.22, 0.52), makeMat({ color: 0xf59e0b, metalness: 0.45, roughness: 0.35 })));
+  amrBuck.position.set(-1.05, 0.16, -0.1); amrRoot.add(amrBuck);
+
+  const amrMcu = new THREE.Group();
+  amrMcu.add(new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.14, 0.45), makeMat({ color: 0x1e293b, metalness: 0.5, roughness: 0.35 })));
+  const maxChip = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.12, 0.28), makeMat({ color: 0x94a3b8, metalness: 0.7, roughness: 0.25 }));
+  maxChip.position.set(0.75, 0, 0); amrMcu.add(maxChip);
+  amrMcu.position.set(0.45, 0.13, -0.12); amrRoot.add(amrMcu);
+  rootGroup.add(amrRoot);
+
+  modelContainers = { drone: droneRoot, a2bot: a2Root, amr: amrRoot };
+  activeParts = {
+    drone: { dFrame, dPcb, dBat, motorPods },
+    a2bot: { a2Base, a2Pwr, a2Comp, a2Lidar },
+    amr: { amrPcb, amrHalls, amrBuck, amrMcu }
+  };
+
+  Object.entries(modelContainers).forEach(([k, g]) => { g.visible = (k === activeModel); });
+  buildPinsForModel(activeModel);
+
+  window.addEventListener('resize', () => {
+    const nw = stage.clientWidth || 620, nh = stage.clientHeight || 410;
+    camera.aspect = nw / nh; camera.updateProjectionMatrix(); renderer.setSize(nw, nh);
+  });
+
+  function updatePins() {
+    const sw = stage.clientWidth, sh = stage.clientHeight;
+    let anchors;
+    if (activeModel === 'drone') {
+      anchors = {
+        p1: new THREE.Vector3(-0.75, 0.05, 0.75),
+        p2: new THREE.Vector3(0, dPcb.position.y + 0.18, 0),
+        p3: new THREE.Vector3(0, dBat.position.y - 0.12, 0),
+        p4: motorPods[1].position.clone().add(new THREE.Vector3(0, 0.28, 0))
+      };
+    } else if (activeModel === 'a2bot') {
+      anchors = {
+        p1: new THREE.Vector3(-1.25, a2Base.position.y, 0.4),
+        p2: new THREE.Vector3(0.65, a2Pwr.position.y + 0.1, 0),
+        p3: new THREE.Vector3(-0.5, a2Comp.position.y + 0.18, 0),
+        p4: new THREE.Vector3(0, a2Lidar.position.y + 0.22, 0)
+      };
+    } else {
+      anchors = {
+        p1: new THREE.Vector3(0, 0.05, 0.45),
+        p2: new THREE.Vector3(0, amrHalls.position.y - 0.16, 0.35),
+        p3: new THREE.Vector3(-1.05, amrBuck.position.y + 0.2, -0.1),
+        p4: new THREE.Vector3(0.65, amrMcu.position.y + 0.18, -0.12)
+      };
+    }
+    Object.entries(anchors).forEach(([k, pos]) => {
+      const el = pinEls[k]; if (!el) return;
+      const v = pos.clone().applyMatrix4(rootGroup.matrixWorld).project(camera);
+      if (v.z > 1) { el.style.display = 'none'; return; }
+      el.style.display = 'inline-flex';
+      el.style.left = `${(v.x * 0.5 + 0.5) * sw}px`;
+      el.style.top = `${(-v.y * 0.5 + 0.5) * sh}px`;
+    });
+  }
+
+  function animate() {
+    requestAnimationFrame(animate);
+    currentExplode += (targetExplode - currentExplode) * 0.12;
+
+    if (activeModel === 'drone') {
+      dPcb.position.y = 0.22 + currentExplode * 0.95;
+      dBat.position.y = -0.24 - currentExplode * 0.85;
+      motorPods.forEach((pod) => {
+        const u = pod.userData;
+        pod.position.set(u.bx + u.sx * currentExplode * 0.48, u.by + currentExplode * 0.46, u.bz + u.sz * currentExplode * 0.48);
+      });
+    } else if (activeModel === 'a2bot') {
+      a2Base.position.y = -currentExplode * 0.45;
+      a2Pwr.position.y = 0.24 + currentExplode * 0.18;
+      a2Comp.position.y = 0.58 + currentExplode * 0.72;
+      a2Lidar.position.y = 0.94 + currentExplode * 1.25;
+    } else {
+      amrHalls.position.y = -currentExplode * 0.75;
+      amrBuck.position.y = 0.16 + currentExplode * 0.85;
+      amrMcu.position.y = 0.13 + currentExplode * 0.95;
+    }
+
+    if (autoSpin) rootGroup.rotation.y += 0.0045;
+    rootGroup.updateMatrixWorld();
+    controls.update();
+    renderer.render(scene, camera);
+    updatePins();
+  }
+  animate();
+}
+
+modelTabs.forEach((btn) => {
+  btn.addEventListener('click', () => switchCadModel(btn.getAttribute('data-cad-model')));
+});
+
+explodeSlider.addEventListener('input', () => {
+  const pct = parseInt(explodeSlider.value, 10);
+  explodeVal.textContent = `${pct}%`;
+  targetExplode = pct / 100;
+});
+document.getElementById('explode-collapse-btn').addEventListener('click', () => {
+  explodeSlider.value = '0'; explodeVal.textContent = '0%'; targetExplode = 0;
+});
+document.getElementById('explode-full-btn').addEventListener('click', () => {
+  explodeSlider.value = '85'; explodeVal.textContent = '85%'; targetExplode = 0.85;
+});
+wireBtn.addEventListener('click', () => {
+  wireframe = !wireframe;
+  activeMats.forEach((m) => { m.wireframe = wireframe; });
+  wireBtn.textContent = wireframe ? 'Wireframe: On' : 'Wireframe: Off';
+  wireBtn.classList.toggle('on', wireframe);
+});
+spinBtn.addEventListener('click', () => {
+  autoSpin = !autoSpin;
+  spinBtn.textContent = autoSpin ? 'Auto-Spin: On' : 'Auto-Spin: Off';
+  spinBtn.classList.toggle('on', autoSpin);
+});
+flipBtn.addEventListener('click', () => {
+  if (modelContainers[activeModel]) modelContainers[activeModel].rotation.x += Math.PI / 2;
+});
+resetBtn.addEventListener('click', () => {
+  if (!camera || !controls) return;
+  camera.position.set(3.9, 2.7, 3.9); controls.target.set(0, 0, 0); controls.update();
+});
+
+window.addEventListener('wb-select', (e) => {
+  const { model, explode } = e.detail || {};
+  if (model) switchCadModel(model);
+  if (typeof explode === 'number') {
+    explodeSlider.value = String(explode);
+    explodeVal.textContent = `${explode}%`;
+    targetExplode = explode / 100;
+  }
+});
+
+document.getElementById('inspect-drone-btn').addEventListener('click', () => {
+  window.dispatchEvent(new CustomEvent('wb-select', { detail: { model: 'drone', explode: 75 } }));
+  workbenchEl.scrollIntoView({ behavior: 'smooth' });
+});
+
+if ('IntersectionObserver' in window) {
+  const wbObs = new IntersectionObserver((en) => {
+    if (en[0].isIntersecting) { bootWorkbench(); wbObs.disconnect(); }
+  }, { rootMargin: '260px' });
+  wbObs.observe(workbenchEl);
+} else {
+  bootWorkbench();
+}
+
+const startCanvases = () => { initOpticsHero(); initScopeSandbox(); };
+if ('requestIdleCallback' in window) requestIdleCallback(startCanvases, { timeout: 500 });
+else setTimeout(startCanvases, 60);
