@@ -13,6 +13,7 @@
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="./labs.css" />
   <script type="importmap">
     {
       "imports": {
@@ -30,6 +31,7 @@
         <a href="#projects">Projects</a>
         <a href="#workbench">3D Workbench</a>
         <a href="#sandbox">PID &amp; Scope</a>
+        <a href="#labs">Engineering Labs</a>
         <a href="#experience">Experience</a>
         <a href="#certifications">Certifications</a>
         <a href="#volunteering">Volunteering</a>
@@ -366,6 +368,100 @@
       </div>
     </section>
 
+<!-- ADVANCED ENGINEERING LABS (RViz2 SLAM, MCP INSPECTOR, OTDR LIQUID LAB) -->
+ <section id="labs">
+   <div class="section-head">
+     <h2>Interactive Engineering Labs <span class="sec-tag">LIVE DIGITAL TWINS</span></h2>
+     <div class="filters" role="tablist" aria-label="Engineering Labs">
+       <button class="filter-btn active" data-lab-tab="slam" type="button">RViz2 LiDAR &amp; SLAM</button>
+       <button class="filter-btn" data-lab-tab="mcp" type="button">MCP Protocol Inspector</button>
+       <button class="filter-btn" data-lab-tab="otdr" type="button">OTDR Liquid Lab (FYP)</button>
+     </div>
+   </div>
+
+   <div class="labs-shell">
+     <!-- TAB 1: RViz2 SLAM -->
+     <div class="lab-pane active" id="lab-pane-slam">
+       <div class="lab-hud">
+         <span id="slam-hud-left">TOPIC: <strong>/scan</strong> &bull; <strong>/map</strong></span>
+         <span id="slam-hud-right">NAV2 /plan: <strong>0</strong> waypoints</span>
+       </div>
+       <div class="lab-canvas-wrap">
+         <canvas id="slam-canvas" width="864" height="480"></canvas>
+       </div>
+       <div class="lab-bar">
+         <div class="lab-group">
+           <button class="chip-btn active" data-slam-tool="wall" type="button">Draw Walls</button>
+           <button class="chip-btn" data-slam-tool="erase" type="button">Erase</button>
+           <button class="chip-btn" data-slam-tool="goal" type="button">Set Nav Goal (or Right-Click)</button>
+         </div>
+         <div class="lab-group">
+           <button class="action-btn secondary on" id="slam-auto-btn" type="button">Auto-Explore: On</button>
+           <button class="action-btn secondary" id="slam-maze-btn" type="button">Lab Maze</button>
+           <button class="action-btn secondary" id="slam-clear-btn" type="button">Clear Walls</button>
+           <button class="action-btn secondary" id="slam-reset-btn" type="button">Reset Map</button>
+         </div>
+       </div>
+     </div>
+
+     <!-- TAB 2: MCP PROTOCOL INSPECTOR -->
+     <div class="lab-pane" id="lab-pane-mcp">
+       <div class="mcp-input-bar">
+         <input class="mcp-query-input" id="mcp-query-input" type="text" placeholder="Query Ahmed's read-only SQLite MCP server (e.g., 24V PCB, ROS 2, DROP TABLE)..." />
+         <button class="action-btn" id="mcp-run-btn" type="button">Run MCP Tool &rarr;</button>
+       </div>
+       <div class="mcp-presets">
+         <button class="chip-btn" data-mcp-q="24V KiCad PCB" type="button">Can Ahmed design 24V PCBs?</button>
+         <button class="chip-btn" data-mcp-q="ROS 2 robotics" type="button">Filter ROS 2 experience</button>
+         <button class="chip-btn" data-mcp-q="Sky-Racer ESP32" type="button">Get Sky-Racer specs</button>
+         <button class="chip-btn" data-mcp-q="DROP TABLE projects;--" type="button">🛡️ Test SQL Injection Defense</button>
+       </div>
+       <div class="mcp-pipeline">
+         <div class="mcp-stage" id="mcp-stage-1">
+           <div class="mcp-stage-head"><span>1. MCP CLIENT</span><span>JSON-RPC 2.0</span></div>
+           <pre id="mcp-rpc-out"></pre>
+         </div>
+         <div class="mcp-stage" id="mcp-stage-2">
+           <div class="mcp-stage-head"><span>2. READ-ONLY GUARD</span><span>SQLite mode=ro</span></div>
+           <pre id="mcp-sql-out"></pre>
+         </div>
+         <div class="mcp-stage" id="mcp-stage-3">
+           <div class="mcp-stage-head"><span>3. MCP RESPONSE</span><span>Pydantic v2</span></div>
+           <pre id="mcp-res-out"></pre>
+         </div>
+       </div>
+       <div class="mcp-meta-bar" id="mcp-meta-bar"></div>
+     </div>
+
+     <!-- TAB 3: OTDR LIQUID LAB -->
+     <div class="lab-pane" id="lab-pane-otdr">
+       <div class="vial-row">
+         <button class="vial-btn" data-vial-ri="1.000" data-vial-color="#94a3b8" data-vial-name="Air" type="button"><span class="vial-dot" style="background:#94a3b8;"></span>Air (1.00)</button>
+         <button class="vial-btn" data-vial-ri="1.333" data-vial-color="#38bdf8" data-vial-name="DI Water" type="button"><span class="vial-dot" style="background:#38bdf8;"></span>Water (1.33)</button>
+         <button class="vial-btn" data-vial-ri="1.468" data-vial-color="#a3e635" data-vial-name="Olive Oil" type="button"><span class="vial-dot" style="background:#a3e635;"></span>Olive Oil (1.47)</button>
+         <button class="vial-btn active" data-vial-ri="1.510" data-vial-color="#d97706" data-vial-name="Engine Oil" type="button"><span class="vial-dot" style="background:#d97706;"></span>Engine Oil (1.51)</button>
+         <button class="vial-btn" data-vial-ri="1.620" data-vial-color="#f97316" data-vial-name="Mineral Oil" type="button"><span class="vial-dot" style="background:#f97316;"></span>Mineral Oil (1.62)</button>
+         <button class="vial-btn" data-vial-ri="1.760" data-vial-color="#ef4444" data-vial-name="High-RI Oil" type="button"><span class="vial-dot" style="background:#ef4444;"></span>High-RI Oil (1.76)</button>
+       </div>
+       <div class="lab-canvas-wrap" style="border-radius:10px;">
+         <canvas id="otdr-canvas" width="960" height="310"></canvas>
+       </div>
+       <div class="lab-bar">
+         <label style="display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:0.8rem;color:var(--muted);flex:1;">
+           FINE RI SWEEP (1.000 &ndash; 1.800):
+           <input id="otdr-ri-slider" type="range" min="1.000" max="1.800" step="0.002" value="1.510" style="flex:1;max-width:340px;accent-color:var(--accent);" />
+         </label>
+       </div>
+       <div class="otdr-stats">
+         <div class="otdr-metric"><span>SAMPLE REFRACTIVE INDEX</span><strong id="otdr-m-ri">1.510</strong></div>
+         <div class="otdr-metric"><span>FRESNEL REFLECTANCE (R)</span><strong id="otdr-m-refl">0.020 %</strong></div>
+         <div class="otdr-metric"><span>OTDR RETURN LOSS</span><strong id="otdr-m-rl">37.06 dB</strong></div>
+         <div class="otdr-metric"><span>SENSING REGIME</span><strong id="otdr-m-regime">Target High-RI Oil</strong></div>
+       </div>
+     </div>
+   </div>
+ </section>
+    
     <!-- EXPERIENCE & EDUCATION -->
     <section id="experience">
       <div class="section-head"><h2>Experience &amp; Education</h2></div>
@@ -605,5 +701,6 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script type="module" src="./app.js"></script>
+  <script type="module" src="./labs.js"></script>
 </body>
 </html>
