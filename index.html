@@ -32,6 +32,7 @@
         <a href="#workbench">3D Workbench</a>
         <a href="#sandbox">PID &amp; Scope</a>
         <a href="#labs">Engineering Labs</a>
+        <a href="#tools">Tools</a>
         <a href="#experience">Experience</a>
         <a href="#certifications">Certifications</a>
         <a href="#volunteering">Volunteering</a>
@@ -459,6 +460,81 @@
          <div class="otdr-metric"><span>SENSING REGIME</span><strong id="otdr-m-regime">Target High-RI Oil</strong></div>
        </div>
      </div>
+   </div>
+ </section>
+
+    <!-- OPEN-SOURCE TOOLS & CLI -->
+ <section id="tools">
+   <div class="section-head">
+     <h2>Open-Source Tools &amp; CLI <span class="sec-tag">UTILITIES &amp; ACTIONS</span></h2>
+     <span class="section-sub">Reusable engineering calculators, GitHub Actions, dotfiles &amp; study guides</span>
+   </div>
+
+   <div class="grid">
+     <article class="card">
+       <div>
+         <div class="ic-head"><span class="ic-ref">T1 &bull; WEB TOOL</span><div class="via-group"><span class="via-pad"></span><span class="via-pad"></span></div></div>
+         <span class="card-kicker hw">Live Calculator &bull; Offline PWA</span>
+         <h3>EE &amp; PCB Workbench Calculator</h3>
+         <p>Single-file engineering pocket calculator covering IPC-2221 trace width, LM2596/voltage dividers, LiPo runtime, OTDR Fresnel reflectance, and UTM GPA/CGPA.</p>
+         <div class="tags"><span class="tag">IPC-2221</span><span class="tag">KiCad</span><span class="tag">LiPo</span><span class="tag">OTDR</span><span class="tag">UTM GPA</span></div>
+       </div>
+       <div class="card-actions">
+         <a class="card-link green" href="https://vhmedofficial.github.io/ee-workbench-calc/" target="_blank" rel="noopener">Launch Tool &rarr;</a>
+         <a class="card-link" href="https://github.com/vhmedofficial/ee-workbench-calc" target="_blank" rel="noopener">GitHub &rarr;</a>
+       </div>
+     </article>
+
+     <article class="card">
+       <div>
+         <div class="ic-head"><span class="ic-ref">T2 &bull; ACTION @v1</span><div class="via-group"><span class="via-pad"></span><span class="via-pad"></span></div></div>
+         <span class="card-kicker">GitHub Action &bull; Python</span>
+         <h3>Oscilloscope README Action</h3>
+         <p>Drop-in reusable GitHub Action (`@v1`) that generates an animated phosphor oscilloscope SVG banner (Sine, PWM, Triangle, or OTDR) for developer profiles.</p>
+         <div class="tags"><span class="tag">GitHub Actions</span><span class="tag">Python</span><span class="tag">SVG</span><span class="tag">MIT</span></div>
+       </div>
+       <div class="card-actions">
+         <a class="card-link green" href="https://github.com/vhmedofficial/oscilloscope-readme-action" target="_blank" rel="noopener">View Action &rarr;</a>
+         <a class="card-link" href="https://github.com/vhmedofficial/oscilloscope-readme-action/releases/tag/v1" target="_blank" rel="noopener">v1 Release &rarr;</a>
+       </div>
+     </article>
+
+     <article class="card">
+       <div>
+         <div class="ic-head"><span class="ic-ref">T3 &bull; NPM CLI</span><div class="via-group"><span class="via-pad"></span><span class="via-pad"></span></div></div>
+         <span class="card-kicker">Terminal Business Card</span>
+         <h3>npx vhmedofficial</h3>
+         <p>Zero-dependency Node.js CLI package published on npm—run one command in any terminal to view my engineering card and launch portfolio, GitHub, LinkedIn, or CV links.</p>
+         <div class="tags"><span class="tag">npm</span><span class="tag">Node.js</span><span class="tag">CLI</span><span class="tag">Zero-Dep</span></div>
+       </div>
+       <div class="card-actions">
+         <button class="chip-btn" type="button" onclick="navigator.clipboard?.writeText('npx vhmedofficial');this.textContent='Copied!';setTimeout(()=>this.textContent='Copy: npx vhmedofficial',1600);">Copy: npx vhmedofficial</button>
+         <a class="card-link" href="https://www.npmjs.com/package/vhmedofficial" target="_blank" rel="noopener">npm &rarr;</a>
+         <a class="card-link" href="https://github.com/vhmedofficial/vhmedofficial-cli" target="_blank" rel="noopener">GitHub &rarr;</a>
+       </div>
+     </article>
+
+     <article class="card">
+       <div>
+         <div class="ic-head"><span class="ic-ref">T4 &bull; STUDY BANK</span><div class="via-group"><span class="via-pad"></span><span class="via-pad"></span></div></div>
+         <span class="card-kicker hw">EE &amp; Robotics Reference</span>
+         <h3>Embedded &amp; Robotics Interview Prep</h3>
+         <p>Concise technical drill covering MOSFET switching, buck/boost layout, SPI/I2C/RS485, STM32/ESP32 interrupts, PID tuning, and ROS 2 TF2/Nav2 fundamentals.</p>
+         <div class="tags"><span class="tag">MOSFET</span><span class="tag">STM32/ESP32</span><span class="tag">PID</span><span class="tag">ROS 2</span></div>
+       </div>
+       <a class="card-link green" href="https://github.com/vhmedofficial/embedded-robotics-interview" target="_blank" rel="noopener">Read Study Guide &rarr;</a>
+     </article>
+
+     <article class="card">
+       <div>
+         <div class="ic-head"><span class="ic-ref">T5 &bull; LAB CONFIG</span><div class="via-group"><span class="via-pad"></span><span class="via-pad"></span></div></div>
+         <span class="card-kicker hw">Ubuntu &amp; Hardware Setup</span>
+         <h3>ROS 2 &amp; Embedded Lab Dotfiles</h3>
+         <p>One-command Ubuntu setup script providing ROS 2 Humble/Jazzy aliases, Gazebo cleanup helpers, and persistent USB <code>udev</code> rules for ESP32-S3, STM32 ST-Link, and LiDARs.</p>
+         <div class="tags"><span class="tag">ROS 2</span><span class="tag">Ubuntu</span><span class="tag">udev</span><span class="tag">Bash</span></div>
+       </div>
+       <a class="card-link green" href="https://github.com/vhmedofficial/ros2-ee-dotfiles" target="_blank" rel="noopener">View Dotfiles &rarr;</a>
+     </article>
    </div>
  </section>
     
