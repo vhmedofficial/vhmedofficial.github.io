@@ -1019,36 +1019,37 @@ async function bootWorkbench() {
   droneRoot.add(dFrame);
 
   const dPcb = new THREE.Group();
-  dPcb.add(new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.05, 0.82), makeMat({ color: 0x10b981, metalness: 0.28, roughness: 0.4 })));
-  const esp = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.09, 0.44), makeMat({ color: 0xcbd5e1, metalness: 0.8, roughness: 0.25 }));
-  esp.position.set(0, 0.07, -0.06); dPcb.add(esp);
-  const boost = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.08, 0.2), makeMat({ color: 0x1e293b, metalness: 0.5, roughness: 0.35 }));
-  boost.position.set(0.22, 0.07, 0.22); dPcb.add(boost);
-  dPcb.rotation.y = Math.PI / 4;
+  dPcb.add(new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.05, 0.76), makeMat({ color: 0x10b981, metalness: 0.28, roughness: 0.4 })));
+  const esp = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 0.40), makeMat({ color: 0xcbd5e1, metalness: 0.8, roughness: 0.25 }));
+  esp.position.set(0, 0.065, -0.05); dPcb.add(esp);
+  const boost = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.07, 0.18), makeMat({ color: 0x1e293b, metalness: 0.5, roughness: 0.35 }));
+  boost.position.set(0.20, 0.06, 0.20); dPcb.add(boost);
   dPcb.userData = { baseY: 0.24 };
   dPcb.position.y = dPcb.userData.baseY;
   droneRoot.add(dPcb);
 
   const dBat = new THREE.Group();
-  dBat.add(new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.14, 0.44), makeMat({ color: 0x94a3b8, metalness: 0.72, roughness: 0.26 })));
-  const kap = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, 0.45), makeMat({ color: 0xf59e0b, roughness: 0.5 }));
-  kap.position.x = 0.28; dBat.add(kap);
+  dBat.add(new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.14, 0.42), makeMat({ color: 0x94a3b8, metalness: 0.72, roughness: 0.26 })));
+  const kap = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.15, 0.43), makeMat({ color: 0xf59e0b, roughness: 0.5 }));
+  kap.position.x = 0.26; dBat.add(kap);
   dBat.userData = { baseY: -0.26 };
   dBat.position.y = dBat.userData.baseY;
   droneRoot.add(dBat);
 
-  // Align 4 brushed motors + props directly inside the '+' STL motor cups
+  // 4 brushed motors + props (positions auto-measured from STL cups on load)
   const dMotors = new THREE.Group(), motorPods = [];
   const motMat = makeMat({ color: 0xe2e8f0, metalness: 0.75, roughness: 0.25 });
   const propMat = makeMat({ color: 0x38bdf8, metalness: 0.2, roughness: 0.35, transparent: true, opacity: 0.85 });
-  [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([sx, sz], idx) => {
+  const quadrants = [[1, 1], [-1, 1], [-1, -1], [1, -1]];
+  quadrants.forEach(([sx, sz], idx) => {
     const pod = new THREE.Group();
-    pod.add(new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.34, 16), motMat));
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.08, 12), motMat);
-    shaft.position.y = 0.21; pod.add(shaft);
-    const pr = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.025, 0.10), propMat);
-    pr.position.y = 0.25; pr.rotation.y = idx * 0.7; pod.add(pr);
-    pod.userData = { sx, sz, bx: sx * 1.43, bz: sz * 1.43, by: 0.06, prop: pr };
+    const motorMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.34, 18), motMat);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.08, 12), motMat);
+    shaft.position.y = 0.21;
+    const pr = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.025, 0.095), propMat);
+    pr.position.y = 0.25; pr.rotation.y = idx * 0.7;
+    pod.add(motorMesh, shaft, pr);
+    pod.userData = { sx, sz, bx: sx * 1.18, bz: sz * 1.18, by: 0.05, prop: pr, motorMesh };
     pod.position.set(pod.userData.bx, pod.userData.by, pod.userData.bz);
     dMotors.add(pod); motorPods.push(pod);
   });
@@ -1058,32 +1059,88 @@ async function bootWorkbench() {
   new STLLoader().load(
     './drone-chassis.STL',
     (geom) => {
-      geom.computeVertexNormals(); geom.center(); geom.computeBoundingBox();
-      const sz = new THREE.Vector3(); geom.boundingBox.getSize(sz);
-      const scale = 3.2 / (Math.max(sz.x, sz.y, sz.z) || 1);
-      cachedDroneGeom = geom;
-      const mesh = new THREE.Mesh(geom, dFrameMat);
-      mesh.scale.setScalar(scale);
+      geom.computeVertexNormals();
+      geom.center();
+      geom.computeBoundingBox();
+      const rawSz = new THREE.Vector3();
+      geom.boundingBox.getSize(rawSz);
+      const scale = 3.2 / (Math.max(rawSz.x, rawSz.y, rawSz.z) || 1);
 
-      // Auto-detect up-axis (SolidWorks Y-up stays at 0; Z-up rotates -90 deg)
-      let frameH = sz.y * scale;
-      if (sz.z < sz.y && sz.z < sz.x) {
-        mesh.rotation.x = -Math.PI / 2;
-        frameH = sz.z * scale;
+      // Bake scale + up-axis orientation directly into geometry
+      geom.scale(scale, scale, scale);
+      if (rawSz.z < rawSz.y && rawSz.z < rawSz.x) {
+        geom.rotateX(-Math.PI / 2);
       }
+      geom.center();
+      geom.computeBoundingBox();
+      cachedDroneGeom = geom;
+
+      const mesh = new THREE.Mesh(geom, dFrameMat);
       dFrame.add(mesh);
 
-      const halfH = Math.max(0.14, frameH * 0.5);
-      dPcb.userData.baseY = halfH + 0.04;
-      dBat.userData.baseY = -(halfH + 0.09);
+      // Measure exact centers & diameters of all 4 circular motor cups from STL vertices
+      const posAttr = geom.attributes.position;
+      const cupMaxY = [-Infinity, -Infinity, -Infinity, -Infinity];
+      let hubTopY = -Infinity, hubBotY = Infinity;
+
+      for (let i = 0; i < posAttr.count; i++) {
+        const vx = posAttr.getX(i), vy = posAttr.getY(i), vz = posAttr.getZ(i);
+        const r = Math.hypot(vx, vz);
+        if (r < 0.48) {
+          if (vy > hubTopY) hubTopY = vy;
+          if (vy < hubBotY) hubBotY = vy;
+        }
+        if (r > 0.85) {
+          const qi = (vx >= 0 ? (vz >= 0 ? 0 : 3) : (vz >= 0 ? 1 : 2));
+          if (vy > cupMaxY[qi]) cupMaxY[qi] = vy;
+        }
+      }
+
+      const bounds = quadrants.map(() => ({
+        minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity, count: 0
+      }));
+      for (let i = 0; i < posAttr.count; i++) {
+        const vx = posAttr.getX(i), vy = posAttr.getY(i), vz = posAttr.getZ(i);
+        if (Math.hypot(vx, vz) > 0.85) {
+          const qi = (vx >= 0 ? (vz >= 0 ? 0 : 3) : (vz >= 0 ? 1 : 2));
+          if (vy >= cupMaxY[qi] - 0.05) {
+            const b = bounds[qi];
+            if (vx < b.minX) b.minX = vx;
+            if (vx > b.maxX) b.maxX = vx;
+            if (vz < b.minZ) b.minZ = vz;
+            if (vz > b.maxZ) b.maxZ = vz;
+            b.count++;
+          }
+        }
+      }
+
+      motorPods.forEach((pod, qi) => {
+        const b = bounds[qi];
+        if (b.count > 4) {
+          const cx = (b.minX + b.maxX) * 0.5;
+          const cz = (b.minZ + b.maxZ) * 0.5;
+          const outerR = ((b.maxX - b.minX) + (b.maxZ - b.minZ)) * 0.25;
+          const fitScale = Math.max(0.65, Math.min(1.45, (outerR * 0.62) / 0.10));
+          pod.userData.bx = cx;
+          pod.userData.bz = cz;
+          pod.userData.by = cupMaxY[qi] - 0.16;
+          pod.userData.motorMesh.scale.set(fitScale, 1, fitScale);
+          pod.position.set(cx, pod.userData.by, cz);
+        }
+      });
+
+      const topRef = Number.isFinite(hubTopY) ? hubTopY : 0.22;
+      const botRef = Number.isFinite(hubBotY) ? hubBotY : -0.22;
+      dPcb.userData.baseY = topRef + 0.05;
+      dBat.userData.baseY = botRef - 0.08;
       dPcb.position.y = dPcb.userData.baseY;
       dBat.position.y = dBat.userData.baseY;
       statusEl.classList.add('hidden');
     },
     undefined,
     () => {
-      const b1 = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.1, 0.24), dFrameMat);
-      const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.1, 3.1), dFrameMat);
+      const b1 = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.1, 0.24), dFrameMat); b1.rotation.y = Math.PI / 4;
+      const b2 = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.1, 0.24), dFrameMat); b2.rotation.y = -Math.PI / 4;
       dFrame.add(b1, b2); statusEl.classList.add('hidden');
     }
   );
@@ -1161,13 +1218,23 @@ async function bootWorkbench() {
 
   function updatePins() {
     const sw = stage.clientWidth, sh = stage.clientHeight;
+    const matW = modelContainers[activeModel].matrixWorld;
     let anchors;
+
     if (activeModel === 'drone') {
+      // Pick rightmost motor for Propulsion & leftmost arm for Airframe so pins stay spread out
+      let rightPod = motorPods[0], leftPod = motorPods[0];
+      let maxSX = -Infinity, minSX = Infinity;
+      motorPods.forEach((pod) => {
+        const pv = pod.position.clone().applyMatrix4(matW).project(camera);
+        if (pv.x > maxSX) { maxSX = pv.x; rightPod = pod; }
+        if (pv.x < minSX) { minSX = pv.x; leftPod = pod; }
+      });
       anchors = {
-        p1: new THREE.Vector3(-0.95, 0.02, 0.0),
-        p2: new THREE.Vector3(0.0, dPcb.position.y + 0.32, 0.0),
-        p3: new THREE.Vector3(0.0, dBat.position.y - 0.24, 0.0),
-        p4: motorPods[0].position.clone().add(new THREE.Vector3(0, 0.36, 0))
+        p1: new THREE.Vector3(leftPod.userData.bx * 0.65, 0.02, leftPod.userData.bz * 0.65),
+        p2: new THREE.Vector3(0, dPcb.position.y + 0.30, 0),
+        p3: new THREE.Vector3(0, dBat.position.y - 0.24, 0),
+        p4: rightPod.position.clone().add(new THREE.Vector3(0, 0.36, 0))
       };
     } else if (activeModel === 'a2bot') {
       anchors = {
@@ -1184,13 +1251,37 @@ async function bootWorkbench() {
         p4: new THREE.Vector3(0.65, amrMcu.position.y + 0.18, -0.12)
       };
     }
+
+    const projected = [];
     Object.entries(anchors).forEach(([k, pos]) => {
       const el = pinEls[k]; if (!el) return;
-      const v = pos.clone().applyMatrix4(modelContainers[activeModel].matrixWorld).project(camera);
+      const v = pos.clone().applyMatrix4(matW).project(camera);
       if (v.z > 1) { el.style.display = 'none'; return; }
-      el.style.display = 'inline-flex';
-      el.style.left = `${(v.x * 0.5 + 0.5) * sw}px`;
-      el.style.top = `${(-v.y * 0.5 + 0.5) * sh}px`;
+      projected.push({
+        el,
+        x: Math.max(66, Math.min(sw - 66, (v.x * 0.5 + 0.5) * sw)),
+        y: Math.max(22, Math.min(sh - 22, (-v.y * 0.5 + 0.5) * sh))
+      });
+    });
+
+    // Prevent any two callout pills from ever overlapping on screen
+    for (let pass = 0; pass < 3; pass++) {
+      for (let i = 0; i < projected.length; i++) {
+        for (let j = i + 1; j < projected.length; j++) {
+          const a = projected[i], b = projected[j];
+          if (Math.abs(a.x - b.x) < 112 && Math.abs(a.y - b.y) < 30) {
+            const push = (32 - Math.abs(a.y - b.y)) * 0.55;
+            if (a.y <= b.y) { a.y -= push; b.y += push; }
+            else { a.y += push; b.y -= push; }
+          }
+        }
+      }
+    }
+
+    projected.forEach((p) => {
+      p.el.style.display = 'inline-flex';
+      p.el.style.left = `${p.x}px`;
+      p.el.style.top = `${Math.max(20, Math.min(sh - 20, p.y))}px`;
     });
   }
 
@@ -1199,15 +1290,12 @@ async function bootWorkbench() {
     currentExplode += (targetExplode - currentExplode) * 0.12;
 
     if (activeModel === 'drone') {
-      dPcb.position.y = (dPcb.userData.baseY ?? 0.24) + currentExplode * 0.95;
+      dPcb.position.y = (dPcb.userData.baseY ?? 0.24) + currentExplode * 0.92;
       dBat.position.y = (dBat.userData.baseY ?? -0.26) - currentExplode * 0.85;
       motorPods.forEach((pod) => {
         const u = pod.userData;
-        pod.position.set(
-          u.bx + u.sx * currentExplode * 0.30,
-          u.by + currentExplode * 0.72,
-          u.bz + u.sz * currentExplode * 0.30
-        );
+        // Lift motors straight vertically out of their cylindrical cups
+        pod.position.set(u.bx, u.by + currentExplode * 0.88, u.bz);
         if (!REDUCED_MOTION && u.prop) u.prop.rotation.y += 0.12;
       });
     } else if (activeModel === 'a2bot') {
