@@ -1577,11 +1577,6 @@ async function bootWorkbench() {
             new THREE.Vector3(cup.cx * 0.95 - sideX, wireY + 0.015, cup.cz * 0.95 - sideZ)
           ], 0.010, blueWireMat)
         );
-
-        const armTie = new THREE.Mesh(new THREE.BoxGeometry(0.042, (localArmTop - botRef) + 0.035, 0.20), zipTieMat);
-        armTie.position.set(cup.cx * 0.45, (localArmTop + botRef) * 0.5, cup.cz * 0.45);
-        armTie.rotation.y = -armAngle;
-        dArmWires.add(armTie);
       });
 
       // Auto-align longitudinal LAVA battery & PCB with the STL center hub's long axis
@@ -1606,12 +1601,7 @@ async function bootWorkbench() {
       dMosfets.position.y = dMosfets.userData.baseY;
       dBat.position.y = dBat.userData.baseY;
 
-      // Central white nylon zip-tie strapping across hub bottom
-      const tieW = Number.isFinite(hubSpanX) ? Math.min(0.82, Math.min(hubSpanX, hubSpanZ) + 0.05) : 0.74;
-      const centerTie = new THREE.Mesh(new THREE.BoxGeometry(tieW, 0.024, 0.05), zipTieMat);
-      centerTie.position.set(0, botRef - 0.006, 0);
-      if (dBat.rotation.y !== 0) centerTie.rotation.y = Math.PI / 2;
-      dArmWires.add(centerTie);
+    
 
       statusEl.classList.add('hidden');
     },
