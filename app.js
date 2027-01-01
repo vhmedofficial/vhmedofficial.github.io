@@ -1552,14 +1552,34 @@ async function bootWorkbench() {
         dGuards.add(guard);
         guardPods.push(guard);
 
-        // 2. Custom IRLB8721 motor driver perfboard mounted flush along each arm root
-        const armAngle = Math.atan2(cup.cz, cup.cx);
-        const localArmTop = Number.isFinite(armRootTopY[qi]) ? armRootTopY[qi] : avgArmY;
-        const fetPivot = new THREE.Group();
-       fetPivot.position.set(cup.cx * 0.40, localArmTop - avgArmY + 0.002, cup.cz * 0.40);
-        fetPivot.rotation.y = -armAngle;
-        fetPivot.add(makeMotorDriverBoard());
-        dMosfets.add(fetPivot);
+    // 2. Raycast straight down to mate motor driver board flush onto the arm-root shelf
+     const armAngle = Math.atan2(cup.cz, cup.cx);
+     const perpX = -Math.sin(armAngle);
+     const perpZ = Math.cos(armAngle);
+     const raycaster = new THREE.Raycaster();
+     const rayMesh = new THREE.Mesh(geom);
+     const downDir = new THREE.Vector3(0, -1, 0);
+     let shelfY = Infinity;
+
+     for (const t of [0.34, 0.38, 0.42, 0.46]) {
+       for (const off of [-0.04, 0, 0.04]) {
+         raycaster.set(new THREE.Vector3(cup.cx * t + perpX * off, topRef + 1.0, cup.cz * t + perpZ * off), downDir);
+         for (const h of raycaster.intersectObject(rayMesh, false)) {
+           if (h.face && h.face.normal.y > 0.85 && h.point.y > botRef + 0.002 && h.point.y < topRef - 0.08) {
+             if (h.point.y < shelfY) shelfY = h.point.y;
+           }
+         }
+       }
+     }
+     if (!Number.isFinite(shelfY)) shelfY = botRef + 0.06;
+
+     const fetPivot = new THREE.Group();
+     fetPivot.position.set(cup.cx * 0.40, shelfY + 0.002, cup.cz * 0.40);
+     fetPivot.rotation.y = -armAngle;
+     const driverBoard = makeMotorDriverBoard();
+     driverBoard.scale.setScalar(0.84);
+     fetPivot.add(driverBoard);
+     dMosfets.add(fetPivot);
 
         // Under-arm red & blue motor wires routed inside arm channel
         const wireY = botRef + 0.018;
@@ -1594,7 +1614,7 @@ async function bootWorkbench() {
    const actualBatH = 0.12 * batScaleY;
 
    dPcb.userData.baseY = topRef + 0.03;
-   dMosfets.userData.baseY = avgArmY;
+ dMosfets.userData.baseY = 0;
    dBat.userData.baseY = botRef + actualBatH * 0.5 + 0.052;
 
       dPcb.position.y = dPcb.userData.baseY;
