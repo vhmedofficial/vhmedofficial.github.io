@@ -918,6 +918,34 @@ let renderer, scene, camera, controls, rootGroup;
 let modelContainers = {}, activeParts = {}, activeMats = [], activeAnchors = {}, pinEls = {};
 let cachedDroneGeom = null;
 
+let bareMode = false;
+let highlightPartFn = null;
+let applyBareModeFn = null;
+
+const bareBtn = document.createElement('button');
+bareBtn.type = 'button';
+bareBtn.id = 'cad-bare-btn';
+bareBtn.className = wireBtn.className.replace(/\bon\b/g, '').trim();
+bareBtn.textContent = 'Chassis Only: Off';
+wireBtn.insertAdjacentElement('afterend', bareBtn);
+
+function syncBareBtnUi() {
+  if (activeModel === 'a2bot') {
+    bareBtn.style.display = 'none';
+  } else {
+    bareBtn.style.display = '';
+    const lbl = activeModel === 'amr' ? 'Board Only' : 'Chassis Only';
+    bareBtn.textContent = `${lbl}: ${bareMode ? 'On' : 'Off'}`;
+    bareBtn.classList.toggle('on', bareMode);
+  }
+}
+
+bareBtn.addEventListener('click', () => {
+  bareMode = !bareMode;
+  if (applyBareModeFn) applyBareModeFn();
+  syncBareBtnUi();
+});
+
 if (!autoSpin) { spinBtn.textContent = 'Auto-Spin: Off'; spinBtn.classList.remove('on'); }
 
 function updateInspector(partKey) {
@@ -935,6 +963,7 @@ function updateInspector(partKey) {
     li.append(s1, s2); inspSpecs.appendChild(li);
   });
   Object.entries(pinEls).forEach(([k, el]) => el.classList.toggle('active', k === partKey));
+   if (highlightPartFn) highlightPartFn(activeModel, partKey);
 }
 
 function buildPinsForModel(modelKey) {
@@ -961,6 +990,9 @@ function switchCadModel(modelKey) {
 
   Object.entries(modelContainers).forEach(([k, grp]) => { grp.visible = (k === modelKey); });
   buildPinsForModel(modelKey);
+   bareMode = false;
+if (applyBareModeFn) applyBareModeFn();
+syncBareBtnUi();
 }
 
 async function bootWorkbench() {
@@ -1004,7 +1036,13 @@ async function bootWorkbench() {
   const l1 = new THREE.DirectionalLight(0xffffff, 1.45); l1.position.set(5, 9, 6); scene.add(l1);
   const l2 = new THREE.DirectionalLight(0x38bdf8, 0.95); l2.position.set(-6, 5, -5); scene.add(l2);
   const l3 = new THREE.DirectionalLight(0x34d399, 0.65); l3.position.set(0, -5, 4); scene.add(l3);
-
+   
+// Off-axis camera-linked light so undersides & dark solder mask stay bright at every orbit angle
+  const camKeyLight = new THREE.DirectionalLight(0xf8fafc, 0.85);
+  camKeyLight.position.set(1.8, 2.2, 2.5);
+  camera.add(camKeyLight);
+  scene.add(camera);
+   
   const grid = new THREE.GridHelper(7, 18, 0x38bdf8, 0x1a2636);
   grid.position.y = -1.35;
   scene.add(grid);
@@ -1693,7 +1731,7 @@ async function bootWorkbench() {
   let amrGlbLoaded = false;
   let amrGlbBounds = null;
   const amrGlbParts = [];
-
+const amrBoardMeshes = [];
   new GLTFLoader().load(
     './amr-board.glb',
     (gltf) => {
@@ -1754,7 +1792,10 @@ async function bootWorkbench() {
         : amrGlbBounds.getCenter(new THREE.Vector3()).y;
 
       meshInfo.forEach(({ mesh, area, center: mc }) => {
-        if (area >= largestArea * 0.45 || !mesh.parent) return;
+       if (area >= largestArea * 0.45 || !mesh.parent) {
+        amrBoardMeshes.push(mesh);
+        return;
+      }
         const dirY = mc.y >= pcbCenterY - 0.02 ? 1 : -1;
         const liftY = dirY * (0.55 + Math.min(0.45, Math.abs(mc.y - pcbCenterY) * 0.6));
         const invParent = mesh.parent.matrixWorld.clone().invert();
@@ -1770,6 +1811,7 @@ async function bootWorkbench() {
       amrRoot.add(glbWrap);
       amrFallback.visible = false;
       amrGlbLoaded = true;
+       if (applyBareModeFn) applyBareModeFn();
     },
     undefined,
     (err) => console.warn('Could not load ./amr-board.glb (using fallback):', err)
@@ -1787,7 +1829,82 @@ async function bootWorkbench() {
   Object.entries(modelContainers).forEach(([k, g]) => { g.visible = (k === activeModel); });
   buildPinsForModel(activeModel);
   flipBtn.textContent = 'Flip 180°';
+const probeGlowColor = new THREE.Color(0x38bdf8);
+  let probePulse = null;
 
+  const collectMats = (objs) => {
+    const set = new Set();
+    objs.forEach((o) => {
+      if (!o) return;
+      o.traverse((ch) => {
+        if (!ch.isMesh || !ch.material) return;
+        (Array.isArray(ch.material) ? ch.material : [ch.material]).forEach((m) => {
+          if (m && m.emissive) set.add(m);
+        });
+      });
+    });
+    return Array.from(set);
+  };
+
+  const restoreProbeMats = (mats) => {
+    if (!mats) return;
+    mats.forEach((m) => {
+      if (m.userData._origEmissive) m.emissive.copy(m.userData._origEmissive);
+      if (typeof m.userData._origEmissiveInt === 'number') m.emissiveIntensity = m.userData._origEmissiveInt;
+    });
+  };
+
+  highlightPartFn = (modelKey, partKey) => {
+    if (probePulse) restoreProbeMats(probePulse.mats);
+    let targets = [];
+    if (modelKey === 'drone') {
+      if (partKey === 'p1') targets = [dFrame];
+      else if (partKey === 'p2') targets = [dPcb, dMosfets];
+      else if (partKey === 'p3') targets = [dBat];
+      else if (partKey === 'p4') targets = [dMotors, dGuards];
+    } else if (modelKey === 'a2bot') {
+      if (partKey === 'p1') targets = [a2Base];
+      else if (partKey === 'p2') targets = [a2Pwr];
+      else if (partKey === 'p3') targets = [a2Comp];
+      else if (partKey === 'p4') targets = [a2Lidar];
+    } else if (modelKey === 'amr') {
+      if (amrGlbLoaded) {
+        targets = partKey === 'p1' ? amrBoardMeshes : amrGlbParts.map((p) => p.mesh);
+      } else {
+        if (partKey === 'p1') targets = [amrPcb];
+        else if (partKey === 'p2') targets = [amrHalls];
+        else if (partKey === 'p3') targets = [amrBuck];
+        else if (partKey === 'p4') targets = [amrMcu];
+      }
+    }
+    const mats = collectMats(targets);
+    mats.forEach((m) => {
+      if (!m.userData._origEmissive) {
+        m.userData._origEmissive = m.emissive.clone();
+        m.userData._origEmissiveInt = m.emissiveIntensity ?? 1;
+      }
+    });
+    probePulse = mats.length ? { mats, start: performance.now(), dur: 950 } : null;
+  };
+
+  applyBareModeFn = () => {
+    const hideDroneParts = activeModel === 'drone' && bareMode;
+    dPcb.visible = !hideDroneParts;
+    dMosfets.visible = !hideDroneParts;
+    dBat.visible = !hideDroneParts;
+    dMotors.visible = !hideDroneParts;
+    dGuards.visible = !hideDroneParts;
+
+    const hideAmrParts = activeModel === 'amr' && bareMode;
+    if (amrGlbLoaded) {
+      amrGlbParts.forEach((p) => { p.mesh.visible = !hideAmrParts; });
+    } else {
+      amrHalls.visible = !hideAmrParts;
+      amrBuck.visible = !hideAmrParts;
+      amrMcu.visible = !hideAmrParts;
+    }
+  };
+  syncBareBtnUi();
   window.addEventListener('resize', () => {
     const nw = stage.clientWidth || 620, nh = stage.clientHeight || 410;
     camera.aspect = nw / nh; camera.updateProjectionMatrix(); renderer.setSize(nw, nh);
@@ -1913,6 +2030,19 @@ async function bootWorkbench() {
     if (autoSpin) rootGroup.rotation.y += 0.0045;
     rootGroup.updateMatrixWorld(true);
     controls.update();
+     if (probePulse) {
+      const t = (performance.now() - probePulse.start) / probePulse.dur;
+      if (t >= 1) {
+        restoreProbeMats(probePulse.mats);
+        probePulse = null;
+      } else {
+        const glow = Math.sin(t * Math.PI) * 0.72;
+        probePulse.mats.forEach((m) => {
+          m.emissive.copy(m.userData._origEmissive).lerp(probeGlowColor, glow);
+          m.emissiveIntensity = (m.userData._origEmissiveInt ?? 1) + glow * 0.9;
+        });
+      }
+    }
     renderer.render(scene, camera);
     updatePins();
   }
