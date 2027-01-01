@@ -166,8 +166,10 @@
       pill.setAttribute('aria-hidden', 'true');
       track.prepend(pill);
 
-      const movePill = (target) => {
+     const movePill = (target) => {
         if (!target) return;
+        const radius = getComputedStyle(target).borderRadius;
+        pill.style.borderRadius = radius || '999px';
         pill.style.width = `${target.offsetWidth}px`;
         pill.style.height = `${target.offsetHeight}px`;
         pill.style.transform = `translate(${target.offsetLeft}px, ${target.offsetTop}px)`;
@@ -177,6 +179,10 @@
         btns.find((b) => b.classList.contains('active') || b.classList.contains('on') || b.getAttribute('aria-selected') === 'true') || btns[0];
 
       requestAnimationFrame(() => movePill(findActive()));
+      document.fonts?.ready.then(() => movePill(findActive()));
+      if (window.ResizeObserver) {
+        new ResizeObserver(() => movePill(findActive())).observe(track);
+      }
       btns.forEach((btn) => {
         btn.addEventListener('click', () => {
           SFX.click();
