@@ -1,0 +1,420 @@
+/* ==========================================================================
+   UI UPGRADES — PCB Beams, Odometer, Sliding Tabs & affectUI MCP Agent Trace
+   ========================================================================== */
+
+/* 1. Top Scroll-Linked PCB Signal Bus (Magic UI Beam Style) */
+#ui-pcb-bus {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  z-index: 9999;
+  pointer-events: none;
+  background: rgba(56, 189, 248, 0.08);
+}
+#ui-pcb-bus-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, transparent 0%, #38bdf8 70%, #34d399 100%);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.75);
+  transition: width 80ms linear;
+}
+
+/* 2. Animated Border Beam Sweep on Project/Tool Cards */
+.card {
+  position: relative;
+  overflow: hidden;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 260ms ease,
+              box-shadow 260ms ease;
+}
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(56, 189, 248, 0.55) 48%,
+    rgba(52, 211, 153, 0.65) 54%,
+    transparent 80%
+  );
+  background-size: 240% 240%;
+  background-position: 120% 0%;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 280ms ease;
+}
+.card:hover::before {
+  opacity: 1;
+  animation: ui-beam-sweep 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes ui-beam-sweep {
+  from { background-position: 120% 0%; }
+  to { background-position: -40% 100%; }
+}
+
+/* 3. Sliding Spring Tab Pill (Motion / Animate UI Pattern) */
+.ui-tab-track {
+  position: relative;
+}
+.ui-tab-track > button,
+.ui-tab-track > .tab {
+  position: relative;
+  z-index: 1;
+  transition: color 220ms ease, transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ui-tab-track > button:active {
+  transform: scale(0.96);
+}
+.ui-tab-pill {
+  position: absolute;
+  z-index: 0;
+  border-radius: 8px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.18);
+  pointer-events: none;
+  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
+              width 340ms cubic-bezier(0.22, 1, 0.36, 1),
+              height 340ms cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 200ms ease;
+}
+
+/* 4. Odometer Rolling Numbers (NumberFlow Style) */
+.nf-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+.nf-slot {
+  display: inline-block;
+  height: 1.15em;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+.nf-col {
+  display: flex;
+  flex-direction: column;
+  transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+.nf-col span {
+  height: 1.15em;
+  line-height: 1.15em;
+  text-align: center;
+}
+.nf-static {
+  display: inline-block;
+  height: 1.15em;
+  line-height: 1.15em;
+}
+
+/* 5. Morphing Copy Button (Animate UI Pattern) */
+.ui-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 220ms ease,
+              color 220ms ease,
+              background 220ms ease;
+}
+.ui-copy-btn:active {
+  transform: scale(0.95);
+}
+.ui-copy-btn.copied {
+  border-color: #34d399 !important;
+  color: #34d399 !important;
+  background: rgba(52, 211, 153, 0.12) !important;
+}
+.ui-copy-icon {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.ui-copy-icon svg {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  transition: opacity 200ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ui-copy-icon .ico-check {
+  opacity: 0;
+  transform: scale(0.5);
+}
+.ui-copy-btn.copied .ico-clip {
+  opacity: 0;
+  transform: scale(0.5);
+}
+.ui-copy-btn.copied .ico-check {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* 6. Tactile Hardware SFX Toggle (React Bits Sound Lab Inspired) */
+.ui-sfx-fab {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 9000;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid #263140;
+  background: rgba(11, 15, 20, 0.88);
+  backdrop-filter: blur(8px);
+  color: #9aa7b8;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: border-color 200ms ease, color 200ms ease, transform 140ms ease;
+}
+.ui-sfx-fab:hover { border-color: #38bdf8; color: #e6edf3; }
+.ui-sfx-fab:active { transform: scale(0.95); }
+.ui-sfx-fab.on { border-color: #34d399; color: #34d399; }
+.ui-sfx-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #475569;
+  transition: background 200ms ease, box-shadow 200ms ease;
+}
+.ui-sfx-fab.on .ui-sfx-dot {
+  background: #34d399;
+  box-shadow: 0 0 8px #34d399;
+}
+
+/* 7. affectUI-Grade MCP Agent Trace & Guardrail Inspector */
+.mcp-shell {
+  margin-top: 22px;
+  background: #0c121a;
+  border: 1px solid #243244;
+  border-radius: 14px;
+  padding: 20px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: #e6edf3;
+}
+.mcp-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.mcp-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+.mcp-badge {
+  font-size: 0.7rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #38bdf8;
+}
+.mcp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.mcp-run-btn {
+  cursor: pointer;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid #263445;
+  background: #111924;
+  color: #cbd5e1;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  transition: all 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.mcp-run-btn:hover { border-color: #38bdf8; color: #f8fafc; }
+.mcp-run-btn:active { transform: scale(0.96); }
+.mcp-run-btn.danger { border-color: rgba(248, 113, 113, 0.4); color: #fca5a5; }
+.mcp-run-btn.danger:hover { border-color: #f87171; background: rgba(248, 113, 113, 0.1); }
+
+/* Thinking Loader Pill */
+.mcp-thinking {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #080d14;
+  border: 1px solid #1e2d3d;
+  font-size: 0.76rem;
+  margin-bottom: 14px;
+}
+.mcp-spinner {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid rgba(56, 189, 248, 0.25);
+  border-top-color: #38bdf8;
+  animation: mcp-spin 0.75s linear infinite;
+}
+.mcp-thinking.done .mcp-spinner {
+  animation: none;
+  border-color: #34d399;
+  background: #34d399;
+}
+.mcp-thinking.blocked .mcp-spinner {
+  animation: none;
+  border-color: #f87171;
+  background: #f87171;
+}
+.mcp-shimmer {
+  background: linear-gradient(90deg, #94a3b8 0%, #f8fafc 50%, #94a3b8 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: mcp-shimmer-anim 1.4s linear infinite;
+}
+.mcp-thinking.done .mcp-shimmer { animation: none; color: #34d399; background: none; }
+.mcp-thinking.blocked .mcp-shimmer { animation: none; color: #f87171; background: none; }
+@keyframes mcp-spin { to { transform: rotate(360deg); } }
+@keyframes mcp-shimmer-anim { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* Trace Waterfall */
+.mcp-waterfall {
+  background: #080d14;
+  border: 1px solid #1c2938;
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+.mcp-wf-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: #8b949e;
+  margin-bottom: 10px;
+}
+.mcp-wf-row {
+  display: grid;
+  grid-template-columns: 165px 1fr 56px;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 7px;
+  font-size: 0.75rem;
+}
+.mcp-wf-row:last-child { margin-bottom: 0; }
+.mcp-wf-track {
+  position: relative;
+  height: 10px;
+  border-radius: 4px;
+  background: #111b27;
+  overflow: hidden;
+}
+.mcp-wf-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 4px;
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.mcp-wf-bar.show { transform: scaleX(1); }
+.mcp-wf-bar.ok { background: linear-gradient(90deg, #38bdf8, #34d399); }
+.mcp-wf-bar.err { background: linear-gradient(90deg, #f59e0b, #f87171); }
+.mcp-wf-ms { text-align: right; color: #94a3b8; }
+
+/* Tool Call Card */
+.mcp-tool-card {
+  background: #080d14;
+  border: 1px solid #1c2938;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.mcp-tool-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  background: transparent;
+  border: none;
+  color: #e6edf3;
+  font-family: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+  text-align: left;
+}
+.mcp-tool-row:hover { background: rgba(56, 189, 248, 0.05); }
+.mcp-status {
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+.mcp-status.ok { background: rgba(52, 211, 153, 0.14); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.4); }
+.mcp-status.err { background: rgba(248, 113, 113, 0.14); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.45); }
+.mcp-tool-body {
+  display: none;
+  border-top: 1px solid #1c2938;
+  padding: 12px 14px;
+  background: #05090e;
+}
+.mcp-tool-card.open .mcp-tool-body { display: block; }
+.mcp-tool-body pre {
+  margin: 0;
+  font-size: 0.73rem;
+  line-height: 1.5;
+  color: #a5f3fc;
+  overflow-x: auto;
+}
+
+/* Decision Inbox Card */
+.mcp-decision {
+  background: rgba(248, 113, 113, 0.07);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  border-radius: 10px;
+  padding: 13px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  transition: opacity 280ms ease, transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.mcp-decision.resolved {
+  background: rgba(52, 211, 153, 0.08);
+  border-color: rgba(52, 211, 153, 0.45);
+}
+.mcp-decision-meta { font-size: 0.76rem; color: #e2e8f0; }
+.mcp-decision-meta small { display: block; color: #94a3b8; margin-top: 3px; }
+.mcp-decision-btns { display: flex; gap: 8px; }
+
+@media (max-width: 640px) {
+  .mcp-wf-row { grid-template-columns: 120px 1fr 48px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card::before, .mcp-spinner, .mcp-shimmer { animation: none !important; }
+  .nf-col, .ui-tab-pill, .mcp-wf-bar { transition: none !important; }
+}
