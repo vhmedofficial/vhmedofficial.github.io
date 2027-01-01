@@ -165,9 +165,9 @@ const CASE_STUDIES = {
       ['Tuning & Link', 'Betaflight PID / 2.4G ESP-NOW']
     ],
     tradeoffs: [
-      'Selected a lightweight BETAFPV LAVA 1S LiPo pouch over cylindrical Li-ion cells to sustain high brushed-motor discharge under the 100g target.',
+      'Selected a lightweight BETAFPV LAVA 1S LiPo pouch seated directly inside the center chassis bay to sustain high brushed-motor discharge under the 100g target.',
       'Integrated the kit-supplied 5V boost converter, MPU-9250 IMU, and 4x IRLB8721 low-side MOSFET stages on a hand-etched custom KiCad PCB.',
-      'Manually trimmed non-structural plastic from the printed SolidWorks chassis post-test-flight to recover 11g of thrust margin while keeping 3D-printed prop guards.'
+      'Manually trimmed non-structural plastic from the printed SolidWorks chassis post-test-flight to recover 11g of thrust margin while locking 3D-printed prop guards between the motor cup lockers.'
     ],
     githubGallery: 'https://api.github.com/repos/vhmedofficial/sky-racer-drone/contents/images',
     wbModel: 'drone',
@@ -863,10 +863,10 @@ const WB_MODELS = {
     stlLink: './drone-chassis.STL',
     repoLink: 'https://github.com/vhmedofficial/sky-racer-drone',
     parts: {
-      p1: { num: '01', label: 'Airframe', kicker: 'SKY-RACER 01 • AIRFRAME', title: '3D-Printed Gray Chassis (STL) + Guards', desc: 'Custom SolidWorks PET-G X-frame printed on Bambu Lab and hand-trimmed post-print to shave 11g off total mass, paired with 4 snap-on blue 3-spoke prop guards.', specs: [['Trimmed Mass', '109g → 98g (-10.1%)'], ['CAD File', 'drone-chassis.STL'], ['Award', 'Top Token Award (UTM)']] },
+      p1: { num: '01', label: 'Airframe', kicker: 'SKY-RACER 01 • AIRFRAME', title: '3D-Printed Gray Chassis (STL) + Guards', desc: 'Custom SolidWorks PET-G X-frame printed on Bambu Lab and hand-trimmed post-print to shave 11g off total mass, paired with 4 snap-on blue 3-spoke prop guards locked between the motor cup tabs.', specs: [['Trimmed Mass', '109g → 98g (-10.1%)'], ['CAD File', 'drone-chassis.STL'], ['Award', 'Top Token Award (UTM)']] },
       p2: { num: '02', label: 'Flight PCB', kicker: 'SKY-RACER 02 • AVIONICS', title: 'Etched PCB + XIAO ESP32-S3 + MPU-9250', desc: 'Hand-etched FR-4 PCB hosting header-mounted Seeed XIAO ESP32-S3 with 2.4G A-02 external antenna, MPU-9250 IMU, 5V boost module, and 4x arm-root IRLB8721 MOSFET stages.', specs: [['Flight / IMU', 'XIAO ESP32-S3 + MPU-9250'], ['RF Link', '2.4G A-02 External FPC'], ['Drive Stage', '4x TO-220 IRLB8721 FETs']] },
-      p3: { num: '03', label: '1S LiPo', kicker: 'SKY-RACER 03 • POWER', title: 'BETAFPV LAVA 1S (3.7V) LiPo Pouch', desc: 'Underslung longitudinal high-discharge 1S LiPo stick secured via nylon zip-tie, feeding both brushed motors and the 5V step-up logic rail.', specs: [['Pack', 'BETAFPV LAVA 1S LiPo'], ['Nominal / Max', '3.7V / 4.2V High-C'], ['Mount', 'Underslung Center Bay']] },
-      p4: { num: '04', label: 'Propulsion', kicker: 'SKY-RACER 04 • PROPULSION', title: '4x Coreless Motors, Black Props & Guards', desc: 'High-RPM brushed coreless motors seated in cylindrical arm cups with tapered black 2-blade micro propellers and bright blue 3-spoke protective shrouds.', specs: [['Control Loop', 'Betaflight PID'], ['Drive', 'Low-Side MOSFET PWM'], ['Protection', '4x 3-Spoke Blue Guards']] }
+      p3: { num: '03', label: '1S LiPo', kicker: 'SKY-RACER 03 • POWER', title: 'BETAFPV LAVA 1S (3.7V) LiPo Pouch', desc: 'Center-cavity high-discharge 1S LiPo stick slotted straight through the chassis bay and secured via nylon zip-tie, feeding both brushed motors and the 5V step-up logic rail.', specs: [['Pack', 'BETAFPV LAVA 1S LiPo'], ['Nominal / Max', '3.7V / 4.2V High-C'], ['Mount', 'Internal Center Bay']] },
+      p4: { num: '04', label: 'Propulsion', kicker: 'SKY-RACER 04 • PROPULSION', title: '4x Coreless Motors, Black Props & Guards', desc: 'High-RPM brushed coreless motors seated in cylindrical arm cups with tapered black 2-blade micro propellers and bright blue 3-spoke protective shrouds.', specs: [['Control Loop', 'Betaflight PID'], ['Drive', 'Low-Side MOSFET PWM'], ['Protection', '4x Locked 3-Spoke Guards']] }
     }
   },
   a2bot: {
@@ -1028,7 +1028,6 @@ async function bootWorkbench() {
   const lavaTopTex = makeCanvasTex(512, 160, (ctx, cw, ch) => {
     ctx.fillStyle = '#12151a';
     ctx.fillRect(0, 0, cw, ch);
-    // Neon lime/black checkered front section (BETAFPV LAVA)
     ctx.fillStyle = '#bef264';
     ctx.fillRect(0, 0, 195, ch);
     ctx.fillStyle = '#111827';
@@ -1045,7 +1044,6 @@ async function bootWorkbench() {
     ctx.fillStyle = '#111827';
     ctx.font = '900 54px sans-serif';
     ctx.fillText('LAVA', 34, 100);
-    // Rear BETAFPV branding
     ctx.fillStyle = '#4ade80';
     ctx.font = '700 30px monospace';
     ctx.fillText('BETAFPV', 345, 76);
@@ -1089,21 +1087,21 @@ async function bootWorkbench() {
 
   const makePropeller = (radius, bladeMat, hubMat, cw = true) => {
     const g = new THREE.Group();
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.082, 0.09, 16), hubMat);
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.068, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), hubMat);
-    cap.position.y = 0.045;
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.078, 0.085, 16), hubMat);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.064, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), hubMat);
+    cap.position.y = 0.042;
     g.add(hub, cap);
 
     const s = new THREE.Shape();
-    s.moveTo(0.04, -0.028);
-    s.quadraticCurveTo(radius * 0.48, -0.072, radius * 0.94, -0.042);
-    s.quadraticCurveTo(radius, 0, radius * 0.94, 0.042);
-    s.quadraticCurveTo(radius * 0.48, 0.068, 0.04, 0.028);
+    s.moveTo(0.04, -0.026);
+    s.quadraticCurveTo(radius * 0.48, -0.068, radius * 0.94, -0.040);
+    s.quadraticCurveTo(radius, 0, radius * 0.94, 0.040);
+    s.quadraticCurveTo(radius * 0.48, 0.064, 0.04, 0.026);
     s.closePath();
 
-    const bladeGeo = new THREE.ExtrudeGeometry(s, { depth: 0.018, bevelEnabled: false });
+    const bladeGeo = new THREE.ExtrudeGeometry(s, { depth: 0.016, bevelEnabled: false });
     bladeGeo.rotateX(Math.PI / 2);
-    bladeGeo.translate(0, 0.009, 0);
+    bladeGeo.translate(0, 0.008, 0);
 
     const dir = cw ? 1 : -1;
     const b1 = new THREE.Mesh(bladeGeo, bladeMat);
@@ -1115,27 +1113,33 @@ async function bootWorkbench() {
     return g;
   };
 
+  /* 3-spoke prop guard: collar slots cleanly between the two motor-cup lockers,
+     spokes rise gently so the outer shroud frames the propeller plane */
   const makePropGuard = (guardR, collarR, inwardAngle, guardMat) => {
     const g = new THREE.Group();
-    const outer = new THREE.Mesh(new THREE.TorusGeometry(guardR, 0.036, 10, 44), guardMat);
-    outer.rotation.x = Math.PI / 2;
-    outer.scale.set(1, 1, 0.72);
-    outer.position.y = 0.05;
-    g.add(outer);
-
-    const collar = new THREE.Mesh(new THREE.TorusGeometry(collarR, 0.045, 10, 26), guardMat);
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(collarR, 0.040, 10, 26), guardMat);
     collar.rotation.x = Math.PI / 2;
-    collar.scale.set(1, 1, 1.35);
+    collar.scale.set(1, 1, 1.25);
+    collar.position.y = 0;
     g.add(collar);
 
+    const outer = new THREE.Mesh(new THREE.TorusGeometry(guardR, 0.034, 10, 44), guardMat);
+    outer.rotation.x = Math.PI / 2;
+    outer.scale.set(1, 1, 0.72);
+    outer.position.y = 0.07;
+    g.add(outer);
+
     const spokeLen = Math.max(0.12, guardR - collarR);
+    const spokeTilt = Math.atan2(0.07, spokeLen);
     for (let s = 0; s < 3; s++) {
       const a = inwardAngle + (s * Math.PI * 2) / 3;
-      const spoke = new THREE.Mesh(new THREE.BoxGeometry(spokeLen, 0.042, 0.048), guardMat);
-      const midR = collarR + spokeLen * 0.5;
-      spoke.position.set(Math.cos(a) * midR, 0.025, Math.sin(a) * midR);
-      spoke.rotation.y = -a;
-      g.add(spoke);
+      const spokePivot = new THREE.Group();
+      spokePivot.rotation.y = -a;
+      const spoke = new THREE.Mesh(new THREE.BoxGeometry(spokeLen, 0.034, 0.042), guardMat);
+      spoke.position.set(collarR + spokeLen * 0.5, 0.035, 0);
+      spoke.rotation.z = spokeTilt;
+      spokePivot.add(spoke);
+      g.add(spokePivot);
     }
     return g;
   };
@@ -1146,16 +1150,14 @@ async function bootWorkbench() {
   /* MODEL 1: SKY-RACER DRONE (real ./drone-chassis.STL + photo-matched hardware) */
   const droneRoot = new THREE.Group();
   const dFrame = new THREE.Group();
-  // Real matte gray 3D-printed PET-G chassis
   const dFrameMat = makeMat({ color: 0x858e9b, metalness: 0.14, roughness: 0.56 });
   droneRoot.add(dFrame);
 
   const dArmWires = new THREE.Group();
   dFrame.add(dArmWires);
 
-  // Shared Sky-Racer hardware materials
   const etchedPcbMat = makeMat({ color: 0x968b38, metalness: 0.22, roughness: 0.44 });
-  const darkIcMat = makeMat({ color: 0x161a22, metalness: 0.28, roughness: 0.45 });
+  const darkIcMat = makeMat({ color: 0x161920, metalness: 0.28, roughness: 0.45 });
   const rfShieldMat = makeMat({ color: 0xd1d8e0, metalness: 0.85, roughness: 0.22 });
   const blueImuMat = makeMat({ map: imuTex, metalness: 0.18, roughness: 0.4 });
   const antFrontMat = makeMat({ map: antennaTex, metalness: 0.1, roughness: 0.5 });
@@ -1172,112 +1174,102 @@ async function bootWorkbench() {
 
   // Central Flight PCB Assembly (Hand-etched FR-4 + XIAO ESP32-S3 + 2.4G Antenna + MPU-9250 + 5V Boost)
   const dPcb = new THREE.Group();
-  const pcbSlab = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.055, 0.80), etchedPcbMat);
+  const pcbSlab = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.05, 0.78), etchedPcbMat);
   dPcb.add(pcbSlab);
 
-  // Female pin headers under XIAO & IMU
-  const hdr1 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.11, 0.42), darkIcMat);
-  hdr1.position.set(-0.27, 0.08, -0.04);
+  const hdr1 = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.10, 0.40), darkIcMat);
+  hdr1.position.set(-0.26, 0.075, -0.04);
   const hdr2 = hdr1.clone(); hdr2.position.x = -0.03;
-  const hdr3 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.09, 0.38), darkIcMat);
-  hdr3.position.set(0.14, 0.07, 0.04);
+  const hdr3 = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.085, 0.36), darkIcMat);
+  hdr3.position.set(0.14, 0.065, 0.04);
   dPcb.add(hdr1, hdr2, hdr3);
 
-  // Seeed Studio XIAO ESP32-S3 (front-left on headers)
   const xiaoGroup = new THREE.Group();
-  xiaoGroup.position.set(-0.15, 0.14, -0.04);
-  xiaoGroup.add(new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.035, 0.42), darkIcMat));
-  const rfCan = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.05, 0.22), rfShieldMat);
-  rfCan.position.set(0, 0.04, 0.05);
-  const usbC = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.055, 0.12), rfShieldMat);
-  usbC.position.set(0, 0.04, -0.18);
+  xiaoGroup.position.set(-0.145, 0.13, -0.04);
+  xiaoGroup.add(new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.032, 0.40), darkIcMat));
+  const rfCan = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.046, 0.21), rfShieldMat);
+  rfCan.position.set(0, 0.038, 0.05);
+  const usbC = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.05, 0.11), rfShieldMat);
+  usbC.position.set(0, 0.038, -0.17);
   xiaoGroup.add(rfCan, usbC);
   dPcb.add(xiaoGroup);
 
-  // Royal-Blue MPU-9250 IMU breakout board (right side)
-  const imuBoard = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.032, 0.38), blueImuMat);
-  imuBoard.position.set(0.22, 0.12, 0.04);
+  const imuBoard = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.03, 0.36), blueImuMat);
+  imuBoard.position.set(0.21, 0.115, 0.04);
   dPcb.add(imuBoard);
 
-  // 5V Step-Up Boost Converter module (rear-left vertical/stacked)
   const boostGroup = new THREE.Group();
-  boostGroup.position.set(-0.15, 0.11, 0.28);
-  boostGroup.add(new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.035, 0.18), darkIcMat));
-  const inductor = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.06, 12), darkIcMat);
-  inductor.position.set(-0.04, 0.045, 0);
+  boostGroup.position.set(-0.145, 0.105, 0.27);
+  boostGroup.add(new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.032, 0.17), darkIcMat));
+  const inductor = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.055, 12), darkIcMat);
+  inductor.position.set(-0.04, 0.04, 0);
   boostGroup.add(inductor);
   dPcb.add(boostGroup);
 
-  // Orange heat-shrink bundled power bus arching across top of PCB
   const orangeSleeve = makeTube([
-    new THREE.Vector3(-0.24, 0.22, 0.02),
-    new THREE.Vector3(0.0, 0.27, 0.01),
-    new THREE.Vector3(0.22, 0.22, 0.03)
-  ], 0.036, orangeShrinkMat);
+    new THREE.Vector3(-0.23, 0.21, 0.02),
+    new THREE.Vector3(0.0, 0.255, 0.01),
+    new THREE.Vector3(0.21, 0.21, 0.03)
+  ], 0.034, orangeShrinkMat);
   const redLoop1 = makeTube([
-    new THREE.Vector3(-0.34, 0.08, -0.26),
-    new THREE.Vector3(-0.28, 0.21, -0.06),
-    new THREE.Vector3(0.24, 0.21, -0.08),
-    new THREE.Vector3(0.35, 0.08, -0.26)
-  ], 0.014, redWireMat);
+    new THREE.Vector3(-0.33, 0.07, -0.25),
+    new THREE.Vector3(-0.27, 0.20, -0.06),
+    new THREE.Vector3(0.23, 0.20, -0.08),
+    new THREE.Vector3(0.34, 0.07, -0.25)
+  ], 0.013, redWireMat);
   const redLoop2 = makeTube([
-    new THREE.Vector3(-0.34, 0.08, 0.26),
-    new THREE.Vector3(-0.20, 0.22, 0.08),
-    new THREE.Vector3(0.22, 0.20, 0.12),
-    new THREE.Vector3(0.34, 0.08, 0.26)
-  ], 0.014, redWireMat);
+    new THREE.Vector3(-0.33, 0.07, 0.25),
+    new THREE.Vector3(-0.19, 0.21, 0.08),
+    new THREE.Vector3(0.21, 0.19, 0.12),
+    new THREE.Vector3(0.33, 0.07, 0.25)
+  ], 0.013, redWireMat);
   dPcb.add(orangeSleeve, redLoop1, redLoop2);
 
-  // Seeed Studio 2.4G A-02 external FPC antenna on curved coax pigtail
   const coaxCable = makeTube([
-    new THREE.Vector3(-0.08, 0.17, 0.08),
-    new THREE.Vector3(-0.02, 0.34, 0.16),
-    new THREE.Vector3(0.06, 0.50, 0.20)
-  ], 0.011, blackWireMat);
+    new THREE.Vector3(-0.08, 0.16, 0.08),
+    new THREE.Vector3(-0.02, 0.33, 0.15),
+    new THREE.Vector3(0.06, 0.48, 0.19)
+  ], 0.010, blackWireMat);
   const antPlate = new THREE.Mesh(
-    new THREE.BoxGeometry(0.46, 0.23, 0.014),
+    new THREE.BoxGeometry(0.44, 0.22, 0.013),
     [darkIcMat, darkIcMat, darkIcMat, darkIcMat, antFrontMat, antBackMat]
   );
-  antPlate.position.set(0.09, 0.56, 0.21);
+  antPlate.position.set(0.09, 0.54, 0.20);
   antPlate.rotation.set(-0.18, -0.45, 0.22);
   dPcb.add(coaxCable, antPlate);
 
-  dPcb.userData = { baseY: 0.24 };
+  dPcb.userData = { baseY: 0.20 };
   dPcb.position.y = dPcb.userData.baseY;
   droneRoot.add(dPcb);
 
-  // 4x Arm-Root TO-220 IRLB8721 MOSFETs (positioned dynamically to match STL arms)
+  // 4x Arm-Root TO-220 IRLB8721 MOSFET drivers (aligned flush on STL arm roots)
   const dMosfets = new THREE.Group();
+  dMosfets.userData = { baseY: 0.12 };
   droneRoot.add(dMosfets);
 
-  // Underslung BETAFPV LAVA 1S LiPo Pack (long stick protruding front & back)
+  // Cavity-Seated BETAFPV LAVA 1S LiPo Pack (slotted directly inside the central bay hole)
   const dBat = new THREE.Group();
   const lavaMat = makeMat({ map: lavaTopTex, metalness: 0.12, roughness: 0.38 });
   const batBlackMat = makeMat({ color: 0x161920, metalness: 0.18, roughness: 0.45 });
-  const batMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(0.36, 0.16, 1.56),
-    [batBlackMat, batBlackMat, lavaMat, batBlackMat, batBlackMat, batBlackMat]
-  );
-  // Rotate UV mapping on top face by wrapping a dedicated top graphic plane for crisp front-to-back LAVA text
-  const batBody = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.155, 1.52), batBlackMat);
-  const batLabel = new THREE.Mesh(new THREE.PlaneGeometry(1.50, 0.33), lavaMat);
+  const batBody = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.13, 1.46), batBlackMat);
+  const batLabel = new THREE.Mesh(new THREE.PlaneGeometry(1.44, 0.30), lavaMat);
   batLabel.rotation.x = -Math.PI / 2;
   batLabel.rotation.z = -Math.PI / 2;
-  batLabel.position.y = 0.08;
-  const batPlug = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.11, 0.18), darkIcMat);
-  batPlug.position.set(0.06, 0.02, 0.90);
+  batLabel.position.y = 0.067;
+  const batPlug = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.09, 0.16), darkIcMat);
+  batPlug.position.set(0.05, 0.01, 0.83);
   const batRedLead = makeTube([
-    new THREE.Vector3(0.04, 0.02, 0.74),
-    new THREE.Vector3(0.14, 0.06, 0.96),
-    new THREE.Vector3(0.08, 0.04, 0.88)
-  ], 0.018, redWireMat);
+    new THREE.Vector3(0.03, 0.01, 0.72),
+    new THREE.Vector3(0.12, 0.05, 0.90),
+    new THREE.Vector3(0.06, 0.03, 0.82)
+  ], 0.015, redWireMat);
   const batBlkLead = makeTube([
-    new THREE.Vector3(-0.04, 0.02, 0.74),
-    new THREE.Vector3(-0.02, -0.02, 0.95),
-    new THREE.Vector3(0.03, 0.02, 0.88)
-  ], 0.018, blackWireMat);
+    new THREE.Vector3(-0.03, 0.01, 0.72),
+    new THREE.Vector3(-0.02, -0.02, 0.88),
+    new THREE.Vector3(0.02, 0.01, 0.82)
+  ], 0.015, blackWireMat);
   dBat.add(batBody, batLabel, batPlug, batRedLead, batBlkLead);
-  dBat.userData = { baseY: -0.24 };
+  dBat.userData = { baseY: -0.02 };
   dBat.position.y = dBat.userData.baseY;
   droneRoot.add(dBat);
 
@@ -1288,13 +1280,13 @@ async function bootWorkbench() {
 
   const rebuildMotorPodContents = (pod, propRadius, cw) => {
     while (pod.children.length) pod.remove(pod.children[0]);
-    const motorMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.34, 20), motCanMat);
-    const topCap = new THREE.Mesh(new THREE.CylinderGeometry(0.092, 0.105, 0.035, 18), brassMat);
-    topCap.position.y = 0.178;
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.08, 12), rfShieldMat);
-    shaft.position.y = 0.215;
+    const motorMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.32, 20), motCanMat);
+    const topCap = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.098, 0.032, 18), brassMat);
+    topCap.position.y = 0.168;
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.07, 12), rfShieldMat);
+    shaft.position.y = 0.205;
     const prop = makePropeller(propRadius, propBlackMat, darkIcMat, cw);
-    prop.position.y = 0.255;
+    prop.position.y = 0.242;
     prop.rotation.y = cw ? 0.4 : 1.9;
     pod.add(motorMesh, topCap, shaft, prop);
     pod.userData.prop = prop;
@@ -1305,14 +1297,14 @@ async function bootWorkbench() {
   quadrants.forEach(([sx, sz], idx) => {
     const cw = idx % 2 === 0;
     const pod = new THREE.Group();
-    rebuildMotorPodContents(pod, 0.64, cw);
-    pod.userData = { ...pod.userData, sx, sz, bx: sx * 1.15, bz: sz * 1.15, by: 0.05 };
+    rebuildMotorPodContents(pod, 0.60, cw);
+    pod.userData = { ...pod.userData, sx, sz, bx: sx * 1.12, bz: sz * 1.12, by: 0.04 };
     pod.position.set(pod.userData.bx, pod.userData.by, pod.userData.bz);
     dMotors.add(pod);
     motorPods.push(pod);
 
-    const guard = makePropGuard(0.72, 0.16, Math.atan2(-sz, -sx), guardBlueMat);
-    guard.userData = { bx: sx * 1.15, bz: sz * 1.15, by: 0.18 };
+    const guard = makePropGuard(0.68, 0.15, Math.atan2(-sz, -sx), guardBlueMat);
+    guard.userData = { bx: sx * 1.12, bz: sz * 1.12, by: 0.12 };
     guard.position.set(guard.userData.bx, guard.userData.by, guard.userData.bz);
     dGuards.add(guard);
     guardPods.push(guard);
@@ -1331,7 +1323,6 @@ async function bootWorkbench() {
       geom.boundingBox.getSize(rawSz);
       const scale = 3.2 / (Math.max(rawSz.x, rawSz.y, rawSz.z) || 1);
 
-      // Bake scale + up-axis orientation directly into geometry
       geom.scale(scale, scale, scale);
       if (rawSz.z < rawSz.y && rawSz.z < rawSz.x) {
         geom.rotateX(-Math.PI / 2);
@@ -1343,24 +1334,27 @@ async function bootWorkbench() {
       const mesh = new THREE.Mesh(geom, dFrameMat);
       dFrame.add(mesh);
 
-      // Measure exact motor cups and center hub bounds directly from your STL vertices
+      // Measure exact motor cups, arm-root heights, and central battery cavity bounds from STL vertices
       const posAttr = geom.attributes.position;
       const cupMaxY = [-Infinity, -Infinity, -Infinity, -Infinity];
+      const armRootTopY = [-Infinity, -Infinity, -Infinity, -Infinity];
       let hubTopY = -Infinity, hubBotY = Infinity;
       let hubMinX = Infinity, hubMaxX = -Infinity, hubMinZ = Infinity, hubMaxZ = -Infinity;
 
       for (let i = 0; i < posAttr.count; i++) {
         const vx = posAttr.getX(i), vy = posAttr.getY(i), vz = posAttr.getZ(i);
         const r = Math.hypot(vx, vz);
-        if (r < 0.50) {
+        if (r < 0.45) {
           if (vy > hubTopY) hubTopY = vy;
           if (vy < hubBotY) hubBotY = vy;
           if (vx < hubMinX) hubMinX = vx;
           if (vx > hubMaxX) hubMaxX = vx;
           if (vz < hubMinZ) hubMinZ = vz;
           if (vz > hubMaxZ) hubMaxZ = vz;
-        }
-        if (r > 0.85) {
+        } else if (r >= 0.45 && r <= 0.80) {
+          const qi = (vx >= 0 ? (vz >= 0 ? 0 : 3) : (vz >= 0 ? 1 : 2));
+          if (vy > armRootTopY[qi]) armRootTopY[qi] = vy;
+        } else if (r > 0.80) {
           const qi = (vx >= 0 ? (vz >= 0 ? 0 : 3) : (vz >= 0 ? 1 : 2));
           if (vy > cupMaxY[qi]) cupMaxY[qi] = vy;
         }
@@ -1371,9 +1365,9 @@ async function bootWorkbench() {
       }));
       for (let i = 0; i < posAttr.count; i++) {
         const vx = posAttr.getX(i), vy = posAttr.getY(i), vz = posAttr.getZ(i);
-        if (Math.hypot(vx, vz) > 0.85) {
+        if (Math.hypot(vx, vz) > 0.80) {
           const qi = (vx >= 0 ? (vz >= 0 ? 0 : 3) : (vz >= 0 ? 1 : 2));
-          if (vy >= cupMaxY[qi] - 0.05) {
+          if (vy >= cupMaxY[qi] - 0.04) {
             const b = bounds[qi];
             if (vx < b.minX) b.minX = vx;
             if (vx > b.maxX) b.maxX = vx;
@@ -1392,10 +1386,9 @@ async function bootWorkbench() {
           const outerR = ((b.maxX - b.minX) + (b.maxZ - b.minZ)) * 0.25;
           return { cx, cz, outerR, topY: cupMaxY[qi] };
         }
-        return { cx: pod.userData.bx, cz: pod.userData.bz, outerR: 0.16, topY: 0.22 };
+        return { cx: pod.userData.bx, cz: pod.userData.bz, outerR: 0.15, topY: 0.20 };
       });
 
-      // Compute safe prop-guard radius from actual spacing between adjacent STL motor cups
       let minAdjDist = Infinity;
       for (let i = 0; i < cupCenters.length; i++) {
         for (let j = i + 1; j < cupCenters.length; j++) {
@@ -1403,76 +1396,83 @@ async function bootWorkbench() {
           if (d < minAdjDist) minAdjDist = d;
         }
       }
-      const guardR = Math.max(0.56, Math.min(0.84, minAdjDist * 0.40));
-      const propR = guardR * 0.89;
+      const guardR = Math.max(0.54, Math.min(0.80, minAdjDist * 0.38));
+      const propR = guardR * 0.88;
 
-      // Rebuild guards, motors, arm-root MOSFETs, and under-arm wires to match exact STL dimensions
       while (dGuards.children.length) dGuards.remove(dGuards.children[0]);
       guardPods.length = 0;
       while (dMosfets.children.length) dMosfets.remove(dMosfets.children[0]);
       while (dArmWires.children.length) dArmWires.remove(dArmWires.children[0]);
 
-      const topRef = Number.isFinite(hubTopY) ? hubTopY : 0.20;
-      const botRef = Number.isFinite(hubBotY) ? hubBotY : -0.20;
+      const topRef = Number.isFinite(hubTopY) ? hubTopY : 0.18;
+      const botRef = Number.isFinite(hubBotY) ? hubBotY : -0.18;
+      const validArmYs = armRootTopY.filter(Number.isFinite);
+      const avgArmY = validArmYs.length ? validArmYs.reduce((a, b) => a + b, 0) / validArmYs.length : topRef;
 
       cupCenters.forEach((cup, qi) => {
         const pod = motorPods[qi];
-        const fitScale = Math.max(0.65, Math.min(1.45, (cup.outerR * 0.68) / 0.11));
+        const fitScale = Math.max(0.65, Math.min(1.45, (cup.outerR * 0.68) / 0.105));
         rebuildMotorPodContents(pod, propR, qi % 2 === 0);
         pod.userData.bx = cup.cx;
         pod.userData.bz = cup.cz;
-        pod.userData.by = cup.topY - 0.16;
+        pod.userData.by = cup.topY - 0.14;
         pod.userData.motorMesh.scale.set(fitScale, 1, fitScale);
         pod.position.set(cup.cx, pod.userData.by, cup.cz);
 
-        // Snap-on sky-blue 3-spoke prop guard aligned to the inward arm
+        // 1. Prop guard collar slotted between the two motor-cup lockers
         const inwardAngle = Math.atan2(-cup.cz, -cup.cx);
-        const guard = makePropGuard(guardR, cup.outerR * 1.04, inwardAngle, guardBlueMat);
-        guard.userData = { bx: cup.cx, bz: cup.cz, by: cup.topY - 0.01 };
+        const guard = makePropGuard(guardR * 0.98, cup.outerR * 1.01, inwardAngle, guardBlueMat);
+        guard.userData = { bx: cup.cx, bz: cup.cz, by: cup.topY - 0.055 };
         guard.position.set(cup.cx, guard.userData.by, cup.cz);
         dGuards.add(guard);
         guardPods.push(guard);
 
-        // Arm-root TO-220 IRLB8721 MOSFET + blue heat-shrink sleeve + zip-tie
+        // 2. TO-220 MOSFET driver board seated flush along each arm root
         const armAngle = Math.atan2(cup.cz, cup.cx);
-        const fet = new THREE.Group();
-        const fetBody = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.07), darkIcMat);
-        const fetTab = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.09, 0.025), rfShieldMat);
-        fetTab.position.set(0, 0.10, -0.02);
-        const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.22, 8), blueWireMat);
-        sleeve.rotation.z = Math.PI / 2;
-        sleeve.position.set(-0.08, 0.06, 0.05);
-        fet.add(fetBody, fetTab, sleeve);
-        fet.position.set(cup.cx * 0.48, 0.05, cup.cz * 0.48);
-        fet.rotation.y = -armAngle + Math.PI / 2;
-        fet.rotation.x = 0.28;
-        dMosfets.add(fet);
+        const fetPivot = new THREE.Group();
+        const localArmTop = Number.isFinite(armRootTopY[qi]) ? armRootTopY[qi] : avgArmY;
+        fetPivot.position.set(cup.cx * 0.42, localArmTop - avgArmY + 0.025, cup.cz * 0.42);
+        fetPivot.rotation.y = -armAngle;
 
-        // Under-arm red & blue motor wires routed cleanly inside each arm channel
-        const wireY = botRef + 0.02;
-        const sideX = -Math.sin(armAngle) * 0.026;
-        const sideZ = Math.cos(armAngle) * 0.026;
+        const fetUnit = new THREE.Group();
+        // Mini etched driver carrier pad + TO-220 MOSFET + metal tab + blue wire sleeve
+        const fetPad = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.022, 0.14), etchedPcbMat);
+        const fetBody = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.115, 0.13), darkIcMat);
+        fetBody.position.set(0.01, 0.068, 0);
+        const fetTab = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.075, 0.13), rfShieldMat);
+        fetTab.position.set(-0.02, 0.145, 0);
+        const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.18, 8), blueWireMat);
+        sleeve.rotation.z = Math.PI / 2;
+        sleeve.position.set(0.06, 0.045, 0.045);
+        fetUnit.add(fetPad, fetBody, fetTab, sleeve);
+        fetUnit.rotation.z = -0.22; // Gentle lean outward along arm channel
+        fetPivot.add(fetUnit);
+        dMosfets.add(fetPivot);
+
+        // Under-arm red & blue motor wires routed inside arm channel
+        const wireY = botRef + 0.018;
+        const sideX = -Math.sin(armAngle) * 0.024;
+        const sideZ = Math.cos(armAngle) * 0.024;
         dArmWires.add(
           makeTube([
             new THREE.Vector3(cup.cx * 0.36 + sideX, wireY, cup.cz * 0.36 + sideZ),
-            new THREE.Vector3(cup.cx * 0.68 + sideX, wireY - 0.01, cup.cz * 0.68 + sideZ),
-            new THREE.Vector3(cup.cx * 0.94 + sideX, wireY + 0.02, cup.cz * 0.94 + sideZ)
-          ], 0.011, redWireMat),
+            new THREE.Vector3(cup.cx * 0.68 + sideX, wireY - 0.008, cup.cz * 0.68 + sideZ),
+            new THREE.Vector3(cup.cx * 0.95 + sideX, wireY + 0.015, cup.cz * 0.95 + sideZ)
+          ], 0.010, redWireMat),
           makeTube([
             new THREE.Vector3(cup.cx * 0.36 - sideX, wireY, cup.cz * 0.36 - sideZ),
-            new THREE.Vector3(cup.cx * 0.68 - sideX, wireY - 0.01, cup.cz * 0.68 - sideZ),
-            new THREE.Vector3(cup.cx * 0.94 - sideX, wireY + 0.02, cup.cz * 0.94 - sideZ)
-          ], 0.011, blueWireMat)
+            new THREE.Vector3(cup.cx * 0.68 - sideX, wireY - 0.008, cup.cz * 0.68 - sideZ),
+            new THREE.Vector3(cup.cx * 0.95 - sideX, wireY + 0.015, cup.cz * 0.95 - sideZ)
+          ], 0.010, blueWireMat)
         );
 
-        // Small white zip-tie around each arm root
-        const armTie = new THREE.Mesh(new THREE.BoxGeometry(0.05, (topRef - botRef) + 0.06, 0.22), zipTieMat);
-        armTie.position.set(cup.cx * 0.43, (topRef + botRef) * 0.5, cup.cz * 0.43);
+        const armTie = new THREE.Mesh(new THREE.BoxGeometry(0.042, (localArmTop - botRef) + 0.035, 0.20), zipTieMat);
+        armTie.position.set(cup.cx * 0.45, (localArmTop + botRef) * 0.5, cup.cz * 0.45);
         armTie.rotation.y = -armAngle;
         dArmWires.add(armTie);
       });
 
-      // Auto-align longitudinal LAVA battery & PCB with the longer axis of the STL center hub
+      // Auto-align longitudinal LAVA battery & PCB with the STL center hub's long axis
       const hubSpanX = hubMaxX - hubMinX;
       const hubSpanZ = hubMaxZ - hubMinZ;
       if (Number.isFinite(hubSpanX) && Number.isFinite(hubSpanZ) && hubSpanX > hubSpanZ + 0.04) {
@@ -1480,18 +1480,27 @@ async function bootWorkbench() {
         dPcb.rotation.y = Math.PI / 2;
       }
 
-      // Central white nylon zip-tie holding PCB & battery across center hub
-      const tieW = Number.isFinite(hubSpanX) ? Math.min(0.86, Math.min(hubSpanX, hubSpanZ) + 0.06) : 0.78;
-      const centerTie = new THREE.Mesh(new THREE.BoxGeometry(tieW, 0.03, 0.055), zipTieMat);
-      centerTie.position.set(0, botRef - 0.015, 0);
+      // 3. Seat BETAFPV LAVA battery directly inside the central chassis hole/cavity
+      const hubHeight = Math.max(0.14, topRef - botRef);
+      const batScaleY = Math.min(1.0, (hubHeight * 0.78) / 0.13);
+      dBat.scale.set(1, batScaleY, 1);
+      const actualBatH = 0.13 * batScaleY;
+
+      dPcb.userData.baseY = topRef + 0.03;
+      dMosfets.userData.baseY = avgArmY;
+      dBat.userData.baseY = botRef + actualBatH * 0.5 + 0.015;
+
+      dPcb.position.y = dPcb.userData.baseY;
+      dMosfets.position.y = dMosfets.userData.baseY;
+      dBat.position.y = dBat.userData.baseY;
+
+      // Central white nylon zip-tie strapping across hub bottom
+      const tieW = Number.isFinite(hubSpanX) ? Math.min(0.82, Math.min(hubSpanX, hubSpanZ) + 0.05) : 0.74;
+      const centerTie = new THREE.Mesh(new THREE.BoxGeometry(tieW, 0.024, 0.05), zipTieMat);
+      centerTie.position.set(0, botRef - 0.006, 0);
       if (dBat.rotation.y !== 0) centerTie.rotation.y = Math.PI / 2;
       dArmWires.add(centerTie);
 
-      dPcb.userData.baseY = topRef + 0.035;
-      dBat.userData.baseY = botRef - 0.09;
-      dPcb.position.y = dPcb.userData.baseY;
-      dMosfets.position.y = dPcb.userData.baseY;
-      dBat.position.y = dBat.userData.baseY;
       statusEl.classList.add('hidden');
     },
     undefined,
@@ -1570,14 +1579,12 @@ async function bootWorkbench() {
       const glbWrap = new THREE.Group();
       glbWrap.add(model);
 
-      // Lay PCB flat if KiCad exported Z-up
       glbWrap.updateMatrixWorld(true);
       const rawSize = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
       if (rawSize.z < rawSize.x && rawSize.z < rawSize.y) {
         model.rotation.x = -Math.PI / 2;
       }
 
-      // Center at (0,0,0) and normalize scale to match workbench grid
       glbWrap.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(model);
       const center = box.getCenter(new THREE.Vector3());
@@ -1650,7 +1657,7 @@ async function bootWorkbench() {
 
   modelContainers = { drone: droneRoot, a2bot: a2Root, amr: amrRoot };
   activeParts = {
-    drone: { dFrame, dPcb, dBat, motorPods, guardPods },
+    drone: { dFrame, dPcb, dBat, dMosfets, motorPods, guardPods },
     a2bot: { a2Base, a2Pwr, a2Comp, a2Lidar },
     amr: { amrPcb, amrHalls, amrBuck, amrMcu }
   };
@@ -1680,7 +1687,7 @@ async function bootWorkbench() {
       anchors = {
         p1: new THREE.Vector3(leftPod.userData.bx * 0.65, 0.02, leftPod.userData.bz * 0.65),
         p2: new THREE.Vector3(0, dPcb.position.y + 0.56, 0),
-        p3: new THREE.Vector3(0, dBat.position.y - 0.22, 0),
+        p3: new THREE.Vector3(0, dBat.position.y - 0.16, 0),
         p4: rightPod.position.clone().add(new THREE.Vector3(0, 0.36, 0))
       };
     } else if (activeModel === 'a2bot') {
@@ -1752,14 +1759,13 @@ async function bootWorkbench() {
     }
 
     if (activeModel === 'drone') {
-      const pcbY = (dPcb.userData.baseY ?? 0.24) + currentExplode * 0.92;
-      dPcb.position.y = pcbY;
-      dMosfets.position.y = pcbY;
-      dBat.position.y = (dBat.userData.baseY ?? -0.24) - currentExplode * 0.85;
+      dPcb.position.y = (dPcb.userData.baseY ?? 0.20) + currentExplode * 0.92;
+      dMosfets.position.y = (dMosfets.userData.baseY ?? 0.12) + currentExplode * 0.64;
+      dBat.position.y = (dBat.userData.baseY ?? -0.02) - currentExplode * 0.85;
 
       guardPods.forEach((g) => {
         const u = g.userData;
-        g.position.set(u.bx, u.by + currentExplode * 0.40, u.bz);
+        g.position.set(u.bx, u.by + currentExplode * 0.42, u.bz);
       });
 
       motorPods.forEach((pod) => {
