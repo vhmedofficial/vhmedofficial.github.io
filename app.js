@@ -1671,33 +1671,282 @@ async function bootWorkbench() {
     }
   );
 
-  /* MODEL 2: A2BOT ROS 2 DUAL-COMPUTE PLATFORM */
+/* MODEL 2: A2BOT ROS 2 DUAL-COMPUTE PLATFORM (DETAILED PROCEDURAL BUILD) */
   const a2Root = new THREE.Group(); a2Root.visible = false;
+
+  const a2DeckMat = makeMat({ color: 0x1b2432, metalness: 0.35, roughness: 0.48 });
+  const a2TireMat = makeMat({ color: 0x14181f, metalness: 0.08, roughness: 0.82 });
+  const a2RimMat = makeMat({ color: 0x38bdf8, metalness: 0.32, roughness: 0.38 });
+  const a2MetalMat = makeMat({ color: 0xd1d8e0, metalness: 0.85, roughness: 0.22 });
+  const a2BrassMat = makeMat({ color: 0xc29b48, metalness: 0.8, roughness: 0.26 });
+  const a2DarkMat = makeMat({ color: 0x11161d, metalness: 0.3, roughness: 0.45 });
+  const a2RpiMat = makeMat({ color: 0x0f7644, metalness: 0.2, roughness: 0.42 });
+  const a2NanoMat = makeMat({ color: 0x1d4ed8, metalness: 0.22, roughness: 0.4 });
+  const a2TermMat = makeMat({ color: 0x16a34a, metalness: 0.12, roughness: 0.48 });
+  const a2YellowMat = makeMat({ color: 0xfacc15, metalness: 0.15, roughness: 0.38 });
+  const a2CopperMat = makeMat({ color: 0xd97706, metalness: 0.78, roughness: 0.28 });
+  const a2RedMat = makeMat({ color: 0xef4444, roughness: 0.42 });
+  const a2BlkWireMat = makeMat({ color: 0x181c23, roughness: 0.5 });
+  const a2CyanLedMat = makeMat({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.9 });
+  const a2GreenLedMat = makeMat({ color: 0x34d399, emissive: 0x059669, emissiveIntensity: 0.9 });
+
+  const a2WaffleTex = makeCanvasTex(256, 256, (ctx, cw, ch) => {
+    ctx.fillStyle = '#1b2432';
+    ctx.fillRect(0, 0, cw, ch);
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(10, 10, cw - 20, ch - 20);
+    for (let x = 28; x <= cw - 28; x += 25) {
+      for (let y = 28; y <= ch - 28; y += 25) {
+        ctx.fillStyle = '#090e17';
+        ctx.beginPath();
+        ctx.arc(x, y, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = '700 18px monospace';
+    ctx.fillText('A2BOT // ROS 2', 52, ch - 18);
+  });
+  const a2WaffleMat = makeMat({ map: a2WaffleTex, metalness: 0.22, roughness: 0.5 });
+
+  const a2BatTex = makeCanvasTex(256, 128, (ctx, cw, ch) => {
+    ctx.fillStyle = '#11161d';
+    ctx.fillRect(0, 0, cw, ch);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(0, 0, 74, ch);
+    ctx.fillStyle = '#111827';
+    ctx.font = '900 30px sans-serif';
+    ctx.fillText('12V', 10, 74);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '700 22px monospace';
+    ctx.fillText('A2BOT 3S LiPo', 86, 56);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '600 15px monospace';
+    ctx.fillText('11.1V 2200mAh', 86, 90);
+  });
+  const a2BatLabelMat = makeMat({ map: a2BatTex, metalness: 0.14, roughness: 0.4 });
+
+  const makeA2Deck = (halfW, chamfer, thick) => {
+    const grp = new THREE.Group();
+    const s = new THREE.Shape();
+    const h = halfW, c = chamfer;
+    s.moveTo(-h + c, -h); s.lineTo(h - c, -h);
+    s.lineTo(h, -h + c);  s.lineTo(h, h - c);
+    s.lineTo(h - c, h);   s.lineTo(-h + c, h);
+    s.lineTo(-h, h - c);  s.lineTo(-h, -h + c);
+    s.closePath();
+    const geo = new THREE.ExtrudeGeometry(s, {
+      depth: thick, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2
+    });
+    geo.rotateX(-Math.PI / 2);
+    geo.translate(0, -thick * 0.5, 0);
+    grp.add(new THREE.Mesh(geo, a2DeckMat));
+
+    const overlay = new THREE.Mesh(new THREE.PlaneGeometry((halfW - chamfer * 0.45) * 1.85, (halfW - chamfer * 0.45) * 1.85), a2WaffleMat);
+    overlay.rotation.x = -Math.PI / 2;
+    overlay.position.y = thick * 0.5 + 0.014;
+    grp.add(overlay);
+    return grp;
+  };
+
+  const addA2Standoffs = (parent, height, span = 0.62) => {
+    [[span, span], [-span, span], [-span, -span], [span, -span]].forEach(([sx, sz]) => {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, height, 6), a2BrassMat);
+      post.position.set(sx, 0.03 + height * 0.5, sz);
+      parent.add(post);
+    });
+  };
+
+  // --- DECK 1: DIFFERENTIAL-DRIVE BASE + TREADED WHEELS + CASTERS ---
   const a2Base = new THREE.Group();
-  a2Base.add(new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.35, 0.12, 32), makeMat({ color: 0x1e293b, metalness: 0.4, roughness: 0.45 })));
-  [-1, 1].forEach((s) => {
-    const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.18, 24), makeMat({ color: 0x38bdf8, roughness: 0.5 }));
-    wh.rotation.z = Math.PI / 2; wh.position.set(s * 1.38, -0.08, 0); a2Base.add(wh);
+  a2Base.add(makeA2Deck(0.92, 0.24, 0.065));
+  addA2Standoffs(a2Base, 0.21);
+
+  [-1, 1].forEach((side) => {
+    // Geared drive motor housing
+    const motBox = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.19, 0.24), a2DarkMat);
+    motBox.position.set(side * 0.72, -0.06, 0);
+    const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.22, 12), a2MetalMat);
+    axle.rotation.z = Math.PI / 2;
+    axle.position.set(side * 0.94, -0.06, 0);
+    a2Base.add(motBox, axle);
+
+    // Wheel assembly (rubber tire + radial treads + 5-spoke cyan rim + hub bolt)
+    const wheel = new THREE.Group();
+    wheel.position.set(side * 1.07, -0.06, 0);
+    const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.18, 28), a2TireMat);
+    tire.rotation.z = Math.PI / 2;
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.19, 20), a2RimMat);
+    rim.rotation.z = Math.PI / 2;
+    const innerHub = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.205, 16), a2DarkMat);
+    innerHub.rotation.z = Math.PI / 2;
+    const hubBolt = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.22, 6), a2MetalMat);
+    hubBolt.rotation.z = Math.PI / 2;
+    wheel.add(tire, rim, innerHub, hubBolt);
+
+    for (let t = 0; t < 16; t++) {
+      const a = (t / 16) * Math.PI * 2;
+      const lug = new THREE.Mesh(new THREE.BoxGeometry(0.185, 0.024, 0.042), a2TireMat);
+      lug.position.set(0, Math.cos(a) * 0.36, Math.sin(a) * 0.36);
+      lug.rotation.x = -a;
+      wheel.add(lug);
+    }
+    a2Base.add(wheel);
+  });
+
+  // Front & rear mini ball casters aligned with wheel floor plane (y = -0.42)
+  [-0.70, 0.70].forEach((cz) => {
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.22, 16), a2DarkMat);
+    cup.position.set(0, -0.15, cz);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 12), a2MetalMat);
+    ball.position.set(0, -0.31, cz);
+    a2Base.add(cup, ball);
   });
   a2Root.add(a2Base);
 
+  // --- DECK 2: 12V-TO-5V DUAL-RAIL POWER DECK ---
   const a2Pwr = new THREE.Group();
-  a2Pwr.add(new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.14, 1.1), makeMat({ color: 0xf59e0b, metalness: 0.3, roughness: 0.45 })));
-  a2Pwr.position.y = 0.24; a2Root.add(a2Pwr);
+  a2Pwr.add(makeA2Deck(0.88, 0.22, 0.055));
+  addA2Standoffs(a2Pwr, 0.31);
 
+  // 12V 3S LiPo Pack + XT60 connector
+  const a2Bat = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.15, 0.46), a2DarkMat);
+  a2Bat.position.set(-0.08, 0.11, -0.22);
+  const a2BatTop = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 0.42), a2BatLabelMat);
+  a2BatTop.rotation.x = -Math.PI / 2;
+  a2BatTop.position.set(-0.08, 0.187, -0.22);
+  const xt60 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.09, 0.14), a2YellowMat);
+  xt60.position.set(0.49, 0.09, -0.22);
+  a2Pwr.add(a2Bat, a2BatTop, xt60);
+
+  // LM2596 12V -> 5V Buck Stage + toroid coil + caps + screw terminals
+  const buckGrp = new THREE.Group();
+  buckGrp.position.set(-0.06, 0.05, 0.32);
+  buckGrp.add(new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.032, 0.36), a2NanoMat));
+  const toroid = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.028, 10, 20), a2CopperMat);
+  toroid.position.set(-0.06, 0.085, 0);
+  const cap1 = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.12, 14), a2MetalMat);
+  cap1.position.set(-0.22, 0.075, -0.06);
+  const cap2 = cap1.clone(); cap2.position.set(0.12, 0.075, -0.06);
+  const termIn = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.18), a2TermMat);
+  termIn.position.set(0.28, 0.06, 0);
+  const termOut = termIn.clone(); termOut.position.set(-0.28, 0.06, 0.08);
+  const pwrLed = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 8), a2GreenLedMat);
+  pwrLed.position.set(0.14, 0.04, 0.10);
+  buckGrp.add(toroid, cap1, cap2, termIn, termOut, pwrLed);
+  a2Pwr.add(buckGrp);
+
+  // Routed 18 AWG power loom (XT60 -> Buck Input)
+  a2Pwr.add(
+    makeTube([
+      new THREE.Vector3(0.54, 0.09, -0.18),
+      new THREE.Vector3(0.56, 0.14, 0.12),
+      new THREE.Vector3(0.26, 0.11, 0.28)
+    ], 0.015, a2RedMat),
+    makeTube([
+      new THREE.Vector3(0.54, 0.09, -0.26),
+      new THREE.Vector3(0.62, 0.12, 0.10),
+      new THREE.Vector3(0.26, 0.11, 0.36)
+    ], 0.015, a2BlkWireMat)
+  );
+  a2Pwr.position.y = 0.24;
+  a2Root.add(a2Pwr);
+
+  // --- DECK 3: RASPBERRY PI 4B + ARDUINO NANO + CAMERA ---
   const a2Comp = new THREE.Group();
-  a2Comp.add(new THREE.Mesh(new THREE.CylinderGeometry(1.22, 1.22, 0.08, 32), makeMat({ color: 0x334155, metalness: 0.35, roughness: 0.4 })));
-  const rpi = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.14, 0.65), makeMat({ color: 0x10b981, metalness: 0.25, roughness: 0.4 }));
-  rpi.position.set(-0.2, 0.12, 0); a2Comp.add(rpi);
-  const nano = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.08, 0.22), makeMat({ color: 0x38bdf8, metalness: 0.3, roughness: 0.4 }));
-  nano.position.set(0.62, 0.1, 0); a2Comp.add(nano);
-  a2Comp.position.y = 0.58; a2Root.add(a2Comp);
+  a2Comp.add(makeA2Deck(0.86, 0.22, 0.055));
+  addA2Standoffs(a2Comp, 0.33);
 
+  // Raspberry Pi 4B
+  const rpiGrp = new THREE.Group();
+  rpiGrp.position.set(-0.14, 0.05, -0.08);
+  rpiGrp.add(new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.036, 0.56), a2RpiMat));
+  const rpiSoc = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.042, 0.16), a2MetalMat);
+  rpiSoc.position.set(-0.08, 0.038, 0.02);
+  const rpiGpio = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.075, 0.07), a2DarkMat);
+  rpiGpio.position.set(-0.05, 0.052, -0.22);
+  const rpiEth = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 0.16), a2MetalMat);
+  rpiEth.position.set(0.34, 0.088, -0.15);
+  const rpiUsb1 = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.15, 0.13), a2MetalMat);
+  rpiUsb1.position.set(0.34, 0.092, 0.02);
+  const rpiUsb2 = rpiUsb1.clone(); rpiUsb2.position.z = 0.18;
+  const rpiUsbc = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.05, 0.09), a2MetalMat);
+  rpiUsbc.position.set(-0.30, 0.042, 0.24);
+  rpiGrp.add(rpiSoc, rpiGpio, rpiEth, rpiUsb1, rpiUsb2, rpiUsbc);
+  a2Comp.add(rpiGrp);
+
+  // Arduino Nano low-level controller
+  const nanoGrp = new THREE.Group();
+  nanoGrp.position.set(0.46, 0.055, 0.28);
+  nanoGrp.add(new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.032, 0.19), a2NanoMat));
+  const nanoMcu = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.025, 0.08), a2DarkMat);
+  nanoMcu.rotation.y = Math.PI / 4; nanoMcu.position.set(0, 0.025, 0);
+  const nanoUsb = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.052, 0.08), a2MetalMat);
+  nanoUsb.position.set(-0.19, 0.04, 0);
+  const nanoLed = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), a2CyanLedMat);
+  nanoLed.position.set(0.12, 0.03, 0);
+  nanoGrp.add(nanoMcu, nanoUsb, nanoLed);
+  a2Comp.add(nanoGrp);
+
+  // USB serial cable connecting RPi4 -> Arduino Nano
+  a2Comp.add(
+    makeTube([
+      new THREE.Vector3(0.28, 0.14, 0.10),
+      new THREE.Vector3(0.42, 0.17, 0.16),
+      new THREE.Vector3(0.26, 0.095, 0.28)
+    ], 0.014, a2BlkWireMat)
+  );
+
+  // Front-facing perception camera bracket + lens
+  const camGrp = new THREE.Group();
+  camGrp.position.set(0, 0.14, 0.78);
+  camGrp.add(new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.20, 0.04), a2DarkMat));
+  const camLens = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.08, 18), a2MetalMat);
+  camLens.rotation.x = Math.PI / 2;
+  camLens.position.z = 0.05;
+  const camGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.02, 16), a2CyanLedMat);
+  camGlass.rotation.x = Math.PI / 2;
+  camGlass.position.z = 0.088;
+  camGrp.add(camLens, camGlass);
+  a2Comp.add(camGrp);
+
+  a2Comp.position.y = 0.58;
+  a2Root.add(a2Comp);
+
+  // --- DECK 4: ELEVATED 360° 2D LIDAR TURRET ---
   const a2Lidar = new THREE.Group();
-  a2Lidar.add(new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.26, 24), makeMat({ color: 0x0f172a, metalness: 0.6, roughness: 0.3 })));
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.03, 12, 32), makeMat({ color: 0x34d399, emissive: 0x0a4432 }));
-  ring.rotation.x = Math.PI / 2; a2Lidar.add(ring);
-  a2Lidar.position.y = 0.94; a2Root.add(a2Lidar);
+  a2Lidar.add(makeA2Deck(0.84, 0.22, 0.05));
+
+  const lidarBase = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.48, 0.09, 32), a2DarkMat);
+  lidarBase.position.y = 0.075;
+  const lidarGlass = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.40, 0.40, 0.14, 32),
+    makeMat({ color: 0x09131c, metalness: 0.65, roughness: 0.15, transparent: true, opacity: 0.45 })
+  );
+  lidarGlass.position.y = 0.18;
+
+  // Spinning optical rotor inside glass band
+  const a2LidarRotor = new THREE.Group();
+  a2LidarRotor.position.y = 0.18;
+  a2LidarRotor.add(new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.11, 20), a2DeckMat));
+  const txLens = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.18, 12), a2MetalMat);
+  txLens.rotation.z = Math.PI / 2; txLens.position.set(0.22, 0, 0.06);
+  const rxLens = txLens.clone(); rxLens.position.z = -0.06;
+  const laserDot = new THREE.Mesh(new THREE.SphereGeometry(0.024, 10, 10), a2GreenLedMat);
+  laserDot.position.set(0.32, 0, 0.06);
+  a2LidarRotor.add(txLens, rxLens, laserDot);
+
+  const lidarCap = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.44, 0.065, 32), a2DarkMat);
+  lidarCap.position.y = 0.28;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.435, 0.024, 12, 36), a2GreenLedMat);
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = 0.255;
+
+  a2Lidar.add(lidarBase, lidarGlass, a2LidarRotor, lidarCap, ring);
+  a2Lidar.userData = { rotor: a2LidarRotor };
+  a2Lidar.position.y = 0.94;
+  a2Root.add(a2Lidar);
   rootGroup.add(a2Root);
 
   /* MODEL 3: 24V AMR MAGNETIC SENSOR BOARD (real ./amr-board.glb + procedural fallback) */
@@ -2017,6 +2266,7 @@ const probeGlowColor = new THREE.Color(0x38bdf8);
       a2Pwr.position.y = 0.24 + currentExplode * 0.18;
       a2Comp.position.y = 0.58 + currentExplode * 0.72;
       a2Lidar.position.y = 0.94 + currentExplode * 1.25;
+       if (!REDUCED_MOTION && a2Lidar.userData.rotor) a2Lidar.userData.rotor.rotation.y += 0.14;
     } else if (amrGlbLoaded) {
       amrGlbParts.forEach((part) => {
         part.mesh.position.copy(part.base).addScaledVector(part.offset, currentExplode);
