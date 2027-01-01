@@ -756,3 +756,571 @@
     }
   });
 })();
+
+
+/* ============================================================
+   RULE-BASED PCB DRC & JSON POOL LAB (IPC-2221 + EE CALC LINK)
+   ============================================================ */
+(() => {
+  const EE_CALC_URL = 'https://vhmedofficial.github.io/ee-workbench-calc/';
+
+  function initPcbDrcLab() {
+    if (document.getElementById('pcb-drc-lab')) return;
+
+    const anchorSec =
+      document.getElementById('digital-logic-lab') ||
+      document.getElementById('scope-canvas')?.closest('section') ||
+      document.getElementById('workbench');
+    if (!anchorSec) return;
+
+    if (!document.getElementById('vh-pcb-drc-css')) {
+      const style = document.createElement('style');
+      style.id = 'vh-pcb-drc-css';
+      style.textContent = `
+        #pcb-drc-lab {
+          max-width: 1120px;
+          margin: 56px auto;
+          padding: 0 20px;
+        }
+        .drc-card {
+          background: rgba(11, 15, 20, 0.86);
+          border: 1px solid rgba(56, 189, 248, 0.22);
+          border-radius: 16px;
+          padding: 22px;
+          box-shadow: 0 18px 42px rgba(0, 0, 0, 0.35);
+        }
+        .drc-head {
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: space-between;
+          align-items: flex-start;
+          gap: 14px;
+          margin-bottom: 16px;
+        }
+        .drc-kicker {
+          font: 600 11px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+          letter-spacing: 0.12em;
+          text-transform: uppercase;
+          color: #34d399;
+          margin-bottom: 6px;
+        }
+        .drc-title {
+          margin: 0;
+          font-size: 1.35rem;
+          color: #f8fafc;
+        }
+        .drc-sub {
+          margin: 4px 0 0;
+          font-size: 0.9rem;
+          color: #94a3b8;
+        }
+        .drc-actions {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+          align-items: center;
+        }
+        .drc-btn {
+          background: rgba(15, 23, 42, 0.9);
+          color: #e2e8f0;
+          border: 1px solid rgba(148, 163, 184, 0.28);
+          border-radius: 8px;
+          padding: 7px 12px;
+          font: 600 12px/1 ui-monospace, monospace;
+          cursor: pointer;
+          text-decoration: none;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          transition: border-color 0.16s, background 0.16s, color 0.16s;
+        }
+        .drc-btn:hover {
+          border-color: #38bdf8;
+          color: #ffffff;
+        }
+        .drc-btn.active {
+          background: rgba(56, 189, 248, 0.16);
+          border-color: #38bdf8;
+          color: #38bdf8;
+        }
+        .drc-btn.primary {
+          background: rgba(56, 189, 248, 0.15);
+          border-color: rgba(56, 189, 248, 0.55);
+          color: #38bdf8;
+        }
+        .drc-presets {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+          align-items: center;
+          padding: 12px 14px;
+          background: rgba(15, 23, 42, 0.65);
+          border: 1px solid rgba(148, 163, 184, 0.14);
+          border-radius: 12px;
+          margin-bottom: 16px;
+        }
+        .drc-label {
+          font: 600 11px/1 ui-monospace, monospace;
+          color: #94a3b8;
+          text-transform: uppercase;
+        }
+        .drc-grid {
+          display: grid;
+          grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.25fr);
+          gap: 16px;
+        }
+        @media (max-width: 860px) {
+          .drc-grid { grid-template-columns: 1fr; }
+        }
+        .drc-panel {
+          background: rgba(15, 23, 42, 0.72);
+          border: 1px solid rgba(148, 163, 184, 0.16);
+          border-radius: 12px;
+          padding: 14px;
+        }
+        .drc-slider-row {
+          margin-bottom: 12px;
+        }
+        .drc-slider-top {
+          display: flex;
+          justify-content: space-between;
+          font: 600 12px/1.2 ui-monospace, monospace;
+          color: #cbd5e1;
+          margin-bottom: 5px;
+        }
+        .drc-slider-top strong {
+          color: #38bdf8;
+        }
+        .drc-slider-row input[type="range"] {
+          width: 100%;
+          accent-color: #38bdf8;
+        }
+        .drc-toggles {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 10px;
+          justify-content: space-between;
+          margin-top: 8px;
+          padding-top: 10px;
+          border-top: 1px solid rgba(148, 163, 184, 0.14);
+        }
+        .drc-tgroup {
+          display: flex;
+          gap: 6px;
+          align-items: center;
+        }
+        .drc-svg-box {
+          background: #04100a;
+          border: 1px solid #184b36;
+          border-radius: 10px;
+          padding: 10px;
+          margin-bottom: 12px;
+        }
+        .drc-svg-box svg {
+          width: 100%;
+          height: 112px;
+          display: block;
+        }
+        .drc-rules {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          margin-bottom: 12px;
+        }
+        .drc-rule {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 10px;
+          padding: 9px 11px;
+          border-radius: 9px;
+          background: #09101a;
+          border: 1px solid rgba(148, 163, 184, 0.18);
+          font-family: ui-monospace, monospace;
+          font-size: 12px;
+          color: #e2e8f0;
+        }
+        .drc-rule small {
+          display: block;
+          font-size: 10.5px;
+          color: #94a3b8;
+          margin-top: 2px;
+        }
+        .drc-badge {
+          font: 700 11px/1 ui-monospace, monospace;
+          padding: 4px 8px;
+          border-radius: 6px;
+          white-space: nowrap;
+        }
+        .drc-badge.pass {
+          background: rgba(52, 211, 153, 0.15);
+          border: 1px solid #34d399;
+          color: #34d399;
+        }
+        .drc-badge.warn {
+          background: rgba(245, 158, 11, 0.15);
+          border: 1px solid #f59e0b;
+          color: #fbbf24;
+        }
+        .drc-badge.fail {
+          background: rgba(239, 68, 68, 0.16);
+          border: 1px solid #ef4444;
+          color: #f87171;
+        }
+        .drc-json {
+          margin: 8px 0 0;
+          padding: 10px;
+          background: #050a10;
+          border: 1px solid rgba(148, 163, 184, 0.16);
+          border-radius: 8px;
+          font: 11px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+          color: #cbd5e1;
+          overflow-x: auto;
+          white-space: pre;
+        }
+        .wb-calc-link {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          margin-top: 12px;
+          padding: 7px 11px;
+          border-radius: 8px;
+          border: 1px solid rgba(56, 189, 248, 0.45);
+          background: rgba(56, 189, 248, 0.12);
+          color: #38bdf8;
+          font: 600 12px/1 ui-monospace, monospace;
+          text-decoration: none;
+        }
+        .wb-calc-link:hover {
+          background: rgba(56, 189, 248, 0.22);
+          color: #ffffff;
+        }
+      `;
+      document.head.appendChild(style);
+    }
+
+    const PRESETS = {
+      amr: {
+        name: '24V AMR Sensor Board',
+        uuid: 'amr24v-pool-001',
+        netClass: 'PWR_24V_INDUSTRIAL',
+        v: 24, i: 2.5, w: 1.2, s: 0.35, oz: 1, layer: 'ext', dt: 10,
+        bom: ['LM2596S-5.0', 'PIC18F46K22', 'MAX485ESA', '16x Hall Array']
+      },
+      drone: {
+        name: 'Sky-Racer 1S Power Bus',
+        uuid: 'skyracer-1s-002',
+        netClass: 'VBAT_1S_BURST',
+        v: 4.2, i: 8.0, w: 2.0, s: 0.25, oz: 1, layer: 'ext', dt: 20,
+        bom: ['XIAO ESP32-S3', 'MPU-9250', '4x IRLB8721', '5V Boost']
+      },
+      a2bot: {
+        name: 'A2Bot 12V Motor Bus',
+        uuid: 'a2bot-12v-003',
+        netClass: 'MOTOR_12V_RAIL',
+        v: 12, i: 5.0, w: 1.8, s: 0.30, oz: 2, layer: 'ext', dt: 10,
+        bom: ['RPi 4B', 'Arduino Nano', '12V->5V Buck', '2D LiDAR']
+      },
+      idp: {
+        name: 'IDP 5V MOSFET Stage',
+        uuid: 'idp-vent-004',
+        netClass: 'PWR_5V_THT',
+        v: 5, i: 1.5, w: 0.8, s: 0.20, oz: 1, layer: 'int', dt: 10,
+        bom: ['ESP32 DevKit', 'BME680', 'Low-Side MOSFETs', 'CN3304 BMS']
+      }
+    };
+
+    const state = { preset: 'amr', ...PRESETS.amr };
+
+    const sec = document.createElement('section');
+    sec.id = 'pcb-drc-lab';
+    sec.setAttribute('aria-label', 'Rule-Based PCB Trace and Clearance DRC Lab');
+    sec.innerHTML = `
+      <div class="drc-card">
+        <div class="drc-head">
+          <div>
+            <div class="drc-kicker">RULE-BASED PCB DRC • IPC-2221 + JSON POOL</div>
+            <h2 class="drc-title">Trace Ampacity, Clearance &amp; Rule Engine</h2>
+            <p class="drc-sub">Test copper width, spacing, and layer rules against IPC-2221 thermal limits and export structured Horizon/KiCad-style JSON constraints.</p>
+          </div>
+          <div class="drc-actions">
+            <button type="button" class="drc-btn" id="drc-copy-json">Copy JSON Rule</button>
+            <a class="drc-btn primary" href="${EE_CALC_URL}" target="_blank" rel="noopener">Open in EE Calc &rarr;</a>
+          </div>
+        </div>
+
+        <div class="drc-presets" role="group" aria-label="Hardware board presets">
+          <span class="drc-label">Board Preset:</span>
+          <button type="button" class="drc-btn active" data-drc-preset="amr">24V AMR Board</button>
+          <button type="button" class="drc-btn" data-drc-preset="drone">Sky-Racer 1S</button>
+          <button type="button" class="drc-btn" data-drc-preset="a2bot">A2Bot 12V</button>
+          <button type="button" class="drc-btn" data-drc-preset="idp">IDP 5V THT</button>
+        </div>
+
+        <div class="drc-grid">
+          <div class="drc-panel">
+            <div class="drc-slider-row">
+              <div class="drc-slider-top"><span>Rail Voltage</span><strong id="drc-v-val">24.0 V</strong></div>
+              <input type="range" id="drc-v" min="3.3" max="60" step="0.1" value="24" />
+            </div>
+            <div class="drc-slider-row">
+              <div class="drc-slider-top"><span>Continuous Current</span><strong id="drc-i-val">2.5 A</strong></div>
+              <input type="range" id="drc-i" min="0.5" max="12" step="0.1" value="2.5" />
+            </div>
+            <div class="drc-slider-row">
+              <div class="drc-slider-top"><span>Actual Trace Width</span><strong id="drc-w-val">1.20 mm</strong></div>
+              <input type="range" id="drc-w" min="0.2" max="4.0" step="0.05" value="1.2" />
+            </div>
+            <div class="drc-slider-row">
+              <div class="drc-slider-top"><span>Conductor Clearance</span><strong id="drc-s-val">0.35 mm</strong></div>
+              <input type="range" id="drc-s" min="0.10" max="1.00" step="0.05" value="0.35" />
+            </div>
+
+            <div class="drc-toggles">
+              <div class="drc-tgroup">
+                <span class="drc-label">Copper:</span>
+                <button type="button" class="drc-btn active" data-drc-oz="1">1 oz</button>
+                <button type="button" class="drc-btn" data-drc-oz="2">2 oz</button>
+              </div>
+              <div class="drc-tgroup">
+                <span class="drc-label">Layer:</span>
+                <button type="button" class="drc-btn active" data-drc-layer="ext">External</button>
+                <button type="button" class="drc-btn" data-drc-layer="int">Internal</button>
+              </div>
+              <div class="drc-tgroup">
+                <span class="drc-label">Max &Delta;T:</span>
+                <button type="button" class="drc-btn active" data-drc-dt="10">10&deg;C</button>
+                <button type="button" class="drc-btn" data-drc-dt="20">20&deg;C</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="drc-panel">
+            <div class="drc-svg-box" id="drc-svg-box"></div>
+            <div class="drc-rules" id="drc-rules"></div>
+            <div class="drc-label">Net-Class Rule &amp; Component Pool (JSON)</div>
+            <pre class="drc-json" id="drc-json"></pre>
+          </div>
+        </div>
+      </div>
+    `;
+
+    anchorSec.insertAdjacentElement('afterend', sec);
+
+    const vEl = sec.querySelector('#drc-v');
+    const iEl = sec.querySelector('#drc-i');
+    const wEl = sec.querySelector('#drc-w');
+    const sEl = sec.querySelector('#drc-s');
+    const vVal = sec.querySelector('#drc-v-val');
+    const iVal = sec.querySelector('#drc-i-val');
+    const wVal = sec.querySelector('#drc-w-val');
+    const sVal = sec.querySelector('#drc-s-val');
+    const svgBox = sec.querySelector('#drc-svg-box');
+    const rulesEl = sec.querySelector('#drc-rules');
+    const jsonEl = sec.querySelector('#drc-json');
+    const copyJsonBtn = sec.querySelector('#drc-copy-json');
+
+    const presetBtns = sec.querySelectorAll('[data-drc-preset]');
+    const ozBtns = sec.querySelectorAll('[data-drc-oz]');
+    const layerBtns = sec.querySelectorAll('[data-drc-layer]');
+    const dtBtns = sec.querySelectorAll('[data-drc-dt]');
+
+    function ipcClearanceMm(volts, layer) {
+      // IPC-2221B Table 6-1 (B1 Internal / B2 External Uncoated) + 0.15 mm standard fab floor
+      if (layer === 'int') {
+        return volts <= 30 ? 0.15 : 0.25;
+      }
+      if (volts <= 30) return 0.15;
+      return 0.60;
+    }
+
+    function evaluateAndRender() {
+      vVal.textContent = `${state.v.toFixed(1)} V`;
+      iVal.textContent = `${state.i.toFixed(1)} A`;
+      wVal.textContent = `${state.w.toFixed(2)} mm`;
+      sVal.textContent = `${state.s.toFixed(2)} mm`;
+
+      const k = state.layer === 'ext' ? 0.048 : 0.024;
+      const thickMil = state.oz * 1.378;
+      const thickMm = state.oz * 0.035;
+
+      // IPC-2221 required cross-sectional area (mil^2) & width (mm)
+      const reqAreaMil2 = Math.pow(state.i / (k * Math.pow(state.dt, 0.44)), 1 / 0.725);
+      const reqWidthMm = (reqAreaMil2 / thickMil) * 0.0254;
+
+      // Estimated temperature rise on actual trace width
+      const actWidthMil = state.w / 0.0254;
+      const actAreaMil2 = actWidthMil * thickMil;
+      const estDt = Math.pow(state.i / (k * Math.pow(actAreaMil2, 0.725)), 1 / 0.44);
+
+      // Clearance check
+      const reqClearMm = ipcClearanceMm(state.v, state.layer);
+
+      // Voltage drop over a 100 mm copper run (at ~25°C + estDt)
+      const areaM2 = (state.w * 1e-3) * (thickMm * 1e-3);
+      const rho = 1.724e-8 * (1 + 0.00393 * Math.min(120, estDt));
+      const r100 = (rho * 0.1) / areaM2;
+      const vDrop = state.i * r100;
+      const vDropPct = (vDrop / state.v) * 100;
+
+      const thermalStatus = state.w >= reqWidthMm ? 'pass' : (estDt <= state.dt * 1.6 ? 'warn' : 'fail');
+      const clearStatus = state.s >= reqClearMm ? 'pass' : (state.s >= reqClearMm * 0.75 ? 'warn' : 'fail');
+      const dropStatus = vDropPct <= 3.0 ? 'pass' : (vDropPct <= 5.0 ? 'warn' : 'fail');
+
+      const traceColor =
+        thermalStatus === 'pass' ? '#f59e0b' : (thermalStatus === 'warn' ? '#fb923c' : '#ef4444');
+      const gapColor =
+        clearStatus === 'pass' ? '#34d399' : (clearStatus === 'warn' ? '#fbbf24' : '#f87171');
+
+      // Live PCB cross-section SVG
+      const tracePx = Math.max(18, Math.min(130, state.w * 32));
+      const gapPx = Math.max(10, Math.min(90, state.s * 85));
+      const thickPx = state.oz === 2 ? 15 : 9;
+      const cx = 220;
+      const leftX = cx - gapPx / 2 - tracePx;
+      const rightX = cx + gapPx / 2;
+      const subY = 66;
+      const cuY = state.layer === 'ext' ? subY - thickPx : subY + 12;
+
+      svgBox.innerHTML = `
+        <svg viewBox="0 0 440 112" aria-label="PCB cross-section preview">
+          <rect x="20" y="${subY}" width="400" height="34" rx="4" fill="#0d3b26" stroke="#1e6b48" stroke-width="1.5" />
+          <text x="220" y="${subY + 21}" text-anchor="middle" fill="#6ee7b7" font-size="10" font-family="ui-monospace, monospace">FR-4 SUBSTRATE (${state.layer === 'ext' ? 'EXTERNAL COPPER' : 'INTERNAL PLANE'})</text>
+          <rect x="${leftX}" y="${cuY}" width="${tracePx}" height="${thickPx}" rx="2" fill="${traceColor}" />
+          <rect x="${rightX}" y="${cuY}" width="${tracePx}" height="${thickPx}" rx="2" fill="${traceColor}" />
+          <line x1="${leftX + tracePx}" y1="30" x2="${rightX}" y2="30" stroke="${gapColor}" stroke-width="2" />
+          <line x1="${leftX + tracePx}" y1="24" x2="${leftX + tracePx}" y2="36" stroke="${gapColor}" stroke-width="1.5" />
+          <line x1="${rightX}" y1="24" x2="${rightX}" y2="36" stroke="${gapColor}" stroke-width="1.5" />
+          <text x="${cx}" y="20" text-anchor="middle" fill="${gapColor}" font-size="10.5" font-weight="700" font-family="ui-monospace, monospace">GAP ${state.s.toFixed(2)} mm (min ${reqClearMm.toFixed(2)} mm)</text>
+          <text x="${leftX + tracePx / 2}" y="${cuY - 6}" text-anchor="middle" fill="#e2e8f0" font-size="10" font-family="ui-monospace, monospace">${state.w.toFixed(2)} mm · ${state.oz}oz</text>
+          <text x="${rightX + tracePx / 2}" y="${cuY - 6}" text-anchor="middle" fill="#e2e8f0" font-size="10" font-family="ui-monospace, monospace">&Delta;T &approx; ${estDt.toFixed(1)}&deg;C</text>
+        </svg>
+      `;
+
+      rulesEl.innerHTML = `
+        <div class="drc-rule">
+          <div>
+            <strong>DRC-01 Thermal Ampacity (IPC-2221)</strong>
+            <small>Need &ge; ${reqWidthMm.toFixed(2)} mm for ${state.i.toFixed(1)}A @ ${state.dt}&deg;C &middot; Est &Delta;T: ${estDt.toFixed(1)}&deg;C</small>
+          </div>
+          <span class="drc-badge ${thermalStatus}">${thermalStatus.toUpperCase()}</span>
+        </div>
+        <div class="drc-rule">
+          <div>
+            <strong>DRC-02 Conductor Clearance (IPC-2221B)</strong>
+            <small>Need &ge; ${reqClearMm.toFixed(2)} mm for ${state.v.toFixed(1)}V (${state.layer === 'ext' ? 'External' : 'Internal'}) &middot; Actual: ${state.s.toFixed(2)} mm</small>
+          </div>
+          <span class="drc-badge ${clearStatus}">${clearStatus.toUpperCase()}</span>
+        </div>
+        <div class="drc-rule">
+          <div>
+            <strong>DRC-03 100 mm Rail Voltage Drop</strong>
+            <small>R = ${(r100 * 1000).toFixed(1)} m&Omega; &middot; &Delta;V = ${(vDrop * 1000).toFixed(0)} mV (${vDropPct.toFixed(2)}% of rail)</small>
+          </div>
+          <span class="drc-badge ${dropStatus}">${dropStatus.toUpperCase()}</span>
+        </div>
+      `;
+
+      const jsonObj = {
+        uuid: state.uuid,
+        board: state.name,
+        net_class: state.netClass,
+        rules: {
+          copper_oz: state.oz,
+          layer: state.layer === 'ext' ? 'F.Cu/B.Cu' : 'In1.Cu',
+          min_width_mm: Number(reqWidthMm.toFixed(2)),
+          actual_width_mm: Number(state.w.toFixed(2)),
+          min_clearance_mm: Number(reqClearMm.toFixed(2)),
+          actual_clearance_mm: Number(state.s.toFixed(2)),
+          drc_status: [thermalStatus, clearStatus, dropStatus].includes('fail')
+            ? 'FAIL'
+            : ([thermalStatus, clearStatus, dropStatus].includes('warn') ? 'WARN' : 'PASS')
+        },
+        pool_parts: state.bom
+      };
+      jsonEl.textContent = JSON.stringify(jsonObj, null, 2);
+    }
+
+    function syncControlsFromState() {
+      vEl.value = String(state.v);
+      iEl.value = String(state.i);
+      wEl.value = String(state.w);
+      sEl.value = String(state.s);
+      ozBtns.forEach((b) => b.classList.toggle('active', Number(b.getAttribute('data-drc-oz')) === state.oz));
+      layerBtns.forEach((b) => b.classList.toggle('active', b.getAttribute('data-drc-layer') === state.layer));
+      dtBtns.forEach((b) => b.classList.toggle('active', Number(b.getAttribute('data-drc-dt')) === state.dt));
+      evaluateAndRender();
+    }
+
+    vEl.addEventListener('input', () => { state.v = parseFloat(vEl.value); evaluateAndRender(); });
+    iEl.addEventListener('input', () => { state.i = parseFloat(iEl.value); evaluateAndRender(); });
+    wEl.addEventListener('input', () => { state.w = parseFloat(wEl.value); evaluateAndRender(); });
+    sEl.addEventListener('input', () => { state.s = parseFloat(sEl.value); evaluateAndRender(); });
+
+    presetBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-drc-preset');
+        Object.assign(state, { preset: key }, PRESETS[key]);
+        presetBtns.forEach((b) => b.classList.toggle('active', b === btn));
+        syncControlsFromState();
+      });
+    });
+
+    ozBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.oz = Number(btn.getAttribute('data-drc-oz'));
+        syncControlsFromState();
+      });
+    });
+    layerBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.layer = btn.getAttribute('data-drc-layer');
+        syncControlsFromState();
+      });
+    });
+    dtBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.dt = Number(btn.getAttribute('data-drc-dt'));
+        syncControlsFromState();
+      });
+    });
+
+    copyJsonBtn.addEventListener('click', async () => {
+      const txt = jsonEl.textContent;
+      try {
+        await navigator.clipboard.writeText(txt);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      }
+      copyJsonBtn.textContent = 'Copied ✓';
+      if (typeof showToast === 'function') showToast('Copied JSON DRC rule spec!');
+      setTimeout(() => { copyJsonBtn.textContent = 'Copy JSON Rule'; }, 1600);
+    });
+
+    // Inject 1-click EE Workbench Calc link into the 3D Workbench inspector panel
+    const inspSpecs = document.getElementById('insp-specs');
+    if (inspSpecs && !document.getElementById('wb-ee-calc-link')) {
+      const a = document.createElement('a');
+      a.id = 'wb-ee-calc-link';
+      a.className = 'wb-calc-link';
+      a.href = EE_CALC_URL;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.innerHTML = 'Open Rail in EE Workbench Calc &rarr;';
+      inspSpecs.insertAdjacentElement('afterend', a);
+    }
+
+    syncControlsFromState();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initPcbDrcLab);
+  } else {
+    initPcbDrcLab();
+  }
+})();
