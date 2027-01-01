@@ -913,7 +913,7 @@ const inspSpecs = document.getElementById('insp-specs');
 let wbBooted = false, autoSpin = !REDUCED_MOTION, wireframe = false;
 let targetExplode = 0, currentExplode = 0;
 let activeModel = 'drone', selectedPart = 'p1';
-let THREE, STLLoader, OrbitControls;
+let THREE, STLLoader, GLTFLoader, OrbitControls;
 let renderer, scene, camera, controls, rootGroup;
 let modelContainers = {}, activeParts = {}, activeMats = [], activeAnchors = {}, pinEls = {};
 let cachedDroneGeom = null;
@@ -969,13 +969,15 @@ async function bootWorkbench() {
   statusEl.textContent = 'Lazy-loading Three.js + CAD geometry...';
 
   try {
-    const [tMod, stlMod, orbMod] = await Promise.all([
+    const [tMod, stlMod, gltfMod, orbMod] = await Promise.all([
       import('three'),
       import('three/addons/loaders/STLLoader.js'),
+      import('three/addons/loaders/GLTFLoader.js'),
       import('three/addons/controls/OrbitControls.js')
     ]);
     THREE = tMod;
     STLLoader = stlMod.STLLoader;
+    GLTFLoader = gltfMod.GLTFLoader;
     OrbitControls = orbMod.OrbitControls;
   } catch {
     statusEl.textContent = '3D engine could not load offline — use the Download STL link below.';
@@ -1012,7 +1014,7 @@ async function bootWorkbench() {
 
   const makeMat = (opts) => { const m = new THREE.MeshStandardMaterial(opts); activeMats.push(m); return m; };
 
-/* MODEL 1: SKY-RACER DRONE (real ./drone-chassis.STL) */
+  /* MODEL 1: SKY-RACER DRONE (real ./drone-chassis.STL) */
   const droneRoot = new THREE.Group();
   const dFrame = new THREE.Group();
   const dFrameMat = makeMat({ color: 0x38bdf8, metalness: 0.35, roughness: 0.32 });
@@ -1174,11 +1176,13 @@ async function bootWorkbench() {
   a2Lidar.position.y = 0.94; a2Root.add(a2Lidar);
   rootGroup.add(a2Root);
 
-  /* MODEL 3: 24V AMR MAGNETIC SENSOR BOARD */
+  /* MODEL 3: 24V AMR MAGNETIC SENSOR BOARD (real ./amr-board.glb + procedural fallback) */
   const amrRoot = new THREE.Group(); amrRoot.visible = false;
+  const amrFallback = new THREE.Group();
+
   const amrPcb = new THREE.Group();
   amrPcb.add(new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.08, 0.95), makeMat({ color: 0x065f46, metalness: 0.25, roughness: 0.38 })));
-  amrRoot.add(amrPcb);
+  amrFallback.add(amrPcb);
 
   const amrHalls = new THREE.Group();
   const hallMat = makeMat({ color: 0x38bdf8, metalness: 0.5, roughness: 0.3 });
@@ -1187,17 +1191,108 @@ async function bootWorkbench() {
     hChip.position.set(-1.5 + i * 0.2, -0.09, 0.32);
     amrHalls.add(hChip);
   }
-  amrRoot.add(amrHalls);
+  amrFallback.add(amrHalls);
 
   const amrBuck = new THREE.Group();
   amrBuck.add(new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.22, 0.52), makeMat({ color: 0xf59e0b, metalness: 0.45, roughness: 0.35 })));
-  amrBuck.position.set(-1.05, 0.16, -0.1); amrRoot.add(amrBuck);
+  amrBuck.position.set(-1.05, 0.16, -0.1); amrFallback.add(amrBuck);
 
   const amrMcu = new THREE.Group();
   amrMcu.add(new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.14, 0.45), makeMat({ color: 0x1e293b, metalness: 0.5, roughness: 0.35 })));
   const maxChip = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.12, 0.28), makeMat({ color: 0x94a3b8, metalness: 0.7, roughness: 0.25 }));
   maxChip.position.set(0.75, 0, 0); amrMcu.add(maxChip);
-  amrMcu.position.set(0.45, 0.13, -0.12); amrRoot.add(amrMcu);
+  amrMcu.position.set(0.45, 0.13, -0.12); amrFallback.add(amrMcu);
+  amrRoot.add(amrFallback);
+
+  let amrGlbLoaded = false;
+  let amrGlbBounds = null;
+  const amrGlbParts = [];
+
+  new GLTFLoader().load(
+    './amr-board.glb',
+    (gltf) => {
+      const model = gltf.scene;
+      const glbWrap = new THREE.Group();
+      glbWrap.add(model);
+
+      // Lay PCB flat if KiCad exported Z-up
+      glbWrap.updateMatrixWorld(true);
+      const rawSize = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+      if (rawSize.z < rawSize.x && rawSize.z < rawSize.y) {
+        model.rotation.x = -Math.PI / 2;
+      }
+
+      // Center at (0,0,0) and normalize scale to match workbench grid
+      glbWrap.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(model);
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      const scale = 3.6 / (Math.max(size.x, size.y, size.z) || 1);
+
+      model.scale.setScalar(scale);
+      model.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
+      glbWrap.updateMatrixWorld(true);
+
+      amrGlbBounds = new THREE.Box3().setFromObject(glbWrap);
+
+      // Balance PBR lighting, register materials for wireframe toggle, and measure meshes
+      const meshInfo = [];
+      let largestArea = 0;
+      let boardMeshInfo = null;
+
+      model.traverse((child) => {
+        if (!child.isMesh) return;
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        mats.forEach((m) => {
+          if (!m) return;
+          if (!activeMats.includes(m)) {
+            if (typeof m.metalness === 'number') m.metalness = Math.min(m.metalness, 0.45);
+            if (typeof m.roughness === 'number') m.roughness = Math.max(m.roughness, 0.35);
+            m.wireframe = wireframe;
+            m.needsUpdate = true;
+            activeMats.push(m);
+          }
+        });
+
+        const mb = new THREE.Box3().setFromObject(child);
+        const ms = mb.getSize(new THREE.Vector3());
+        const mc = mb.getCenter(new THREE.Vector3());
+        const area = ms.x * ms.z;
+        const info = { mesh: child, area, center: mc };
+        meshInfo.push(info);
+        if (area > largestArea) {
+          largestArea = area;
+          boardMeshInfo = info;
+        }
+      });
+
+      // Convert vertical explode lift into each mesh's parent local space (scale & rotation safe)
+      const pcbCenterY = boardMeshInfo
+        ? boardMeshInfo.center.y
+        : amrGlbBounds.getCenter(new THREE.Vector3()).y;
+
+      meshInfo.forEach(({ mesh, area, center: mc }) => {
+        if (area >= largestArea * 0.45 || !mesh.parent) return;
+        const dirY = mc.y >= pcbCenterY - 0.02 ? 1 : -1;
+        const liftY = dirY * (0.55 + Math.min(0.45, Math.abs(mc.y - pcbCenterY) * 0.6));
+        const invParent = mesh.parent.matrixWorld.clone().invert();
+        const p0 = new THREE.Vector3(0, 0, 0).applyMatrix4(invParent);
+        const p1 = new THREE.Vector3(0, liftY, 0).applyMatrix4(invParent);
+        amrGlbParts.push({
+          mesh,
+          base: mesh.position.clone(),
+          offset: p1.sub(p0)
+        });
+      });
+
+      amrRoot.add(glbWrap);
+      amrFallback.visible = false;
+      amrGlbLoaded = true;
+    },
+    undefined,
+    (err) => console.warn('Could not load ./amr-board.glb (using fallback):', err)
+  );
+
   rootGroup.add(amrRoot);
 
   modelContainers = { drone: droneRoot, a2bot: a2Root, amr: amrRoot };
@@ -1243,6 +1338,16 @@ async function bootWorkbench() {
         p3: new THREE.Vector3(-0.5, a2Comp.position.y + 0.18, 0),
         p4: new THREE.Vector3(0, a2Lidar.position.y + 0.22, 0)
       };
+    } else if (amrGlbLoaded && amrGlbBounds) {
+      const sz = amrGlbBounds.getSize(new THREE.Vector3());
+      const topY = amrGlbBounds.max.y + currentExplode * 0.6;
+      const botY = amrGlbBounds.min.y - currentExplode * 0.4;
+      anchors = {
+        p1: new THREE.Vector3(0, 0.04, sz.z * 0.46),
+        p2: new THREE.Vector3(0, botY - 0.08, sz.z * 0.32),
+        p3: new THREE.Vector3(-sz.x * 0.34, topY + 0.12, -sz.z * 0.12),
+        p4: new THREE.Vector3(sz.x * 0.30, topY + 0.12, -sz.z * 0.12)
+      };
     } else {
       anchors = {
         p1: new THREE.Vector3(0, 0.05, 0.45),
@@ -1287,13 +1392,13 @@ async function bootWorkbench() {
 
   function animate() {
     requestAnimationFrame(animate);
-   if (window.VHBezier) {
-   const diff = targetExplode - currentExplode;
-   const step = Math.abs(diff) < 0.001 ? diff : diff * (0.10 + 0.14 * window.VHBezier.easeOutExpo(Math.min(1, Math.abs(diff) * 1.4)));
-   currentExplode += step;
- } else {
-   currentExplode += (targetExplode - currentExplode) * 0.12;
- }
+    if (window.VHBezier) {
+      const diff = targetExplode - currentExplode;
+      const step = Math.abs(diff) < 0.001 ? diff : diff * (0.10 + 0.14 * window.VHBezier.easeOutExpo(Math.min(1, Math.abs(diff) * 1.4)));
+      currentExplode += step;
+    } else {
+      currentExplode += (targetExplode - currentExplode) * 0.12;
+    }
 
     if (activeModel === 'drone') {
       dPcb.position.y = (dPcb.userData.baseY ?? 0.24) + currentExplode * 0.92;
@@ -1309,6 +1414,10 @@ async function bootWorkbench() {
       a2Pwr.position.y = 0.24 + currentExplode * 0.18;
       a2Comp.position.y = 0.58 + currentExplode * 0.72;
       a2Lidar.position.y = 0.94 + currentExplode * 1.25;
+    } else if (amrGlbLoaded) {
+      amrGlbParts.forEach((part) => {
+        part.mesh.position.copy(part.base).addScaledVector(part.offset, currentExplode);
+      });
     } else {
       amrHalls.position.y = -currentExplode * 0.75;
       amrBuck.position.y = 0.16 + currentExplode * 0.85;
@@ -1333,14 +1442,17 @@ explodeSlider.addEventListener('input', () => {
   explodeVal.textContent = `${pct}%`;
   targetExplode = pct / 100;
 });
+
 function setExplodePreset(pct) {
   explodeSlider.value = String(pct);
   if (window.VHOdometer) window.VHOdometer.set(explodeVal, `${pct}%`);
   else explodeVal.textContent = `${pct}%`;
   targetExplode = pct / 100;
 }
+
 document.getElementById('explode-collapse-btn').addEventListener('click', () => setExplodePreset(0));
 document.getElementById('explode-full-btn').addEventListener('click', () => setExplodePreset(85));
+
 wireBtn.addEventListener('click', () => {
   wireframe = !wireframe;
   activeMats.forEach((m) => { m.wireframe = wireframe; });
