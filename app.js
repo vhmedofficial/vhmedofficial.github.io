@@ -1287,7 +1287,13 @@ async function bootWorkbench() {
 
   function animate() {
     requestAnimationFrame(animate);
-    currentExplode += (targetExplode - currentExplode) * 0.12;
+   if (window.VHBezier) {
+   const diff = targetExplode - currentExplode;
+   const step = Math.abs(diff) < 0.001 ? diff : diff * (0.10 + 0.14 * window.VHBezier.easeOutExpo(Math.min(1, Math.abs(diff) * 1.4)));
+   currentExplode += step;
+ } else {
+   currentExplode += (targetExplode - currentExplode) * 0.12;
+ }
 
     if (activeModel === 'drone') {
       dPcb.position.y = (dPcb.userData.baseY ?? 0.24) + currentExplode * 0.92;
@@ -1327,12 +1333,14 @@ explodeSlider.addEventListener('input', () => {
   explodeVal.textContent = `${pct}%`;
   targetExplode = pct / 100;
 });
-document.getElementById('explode-collapse-btn').addEventListener('click', () => {
-  explodeSlider.value = '0'; explodeVal.textContent = '0%'; targetExplode = 0;
-});
-document.getElementById('explode-full-btn').addEventListener('click', () => {
-  explodeSlider.value = '85'; explodeVal.textContent = '85%'; targetExplode = 0.85;
-});
+function setExplodePreset(pct) {
+  explodeSlider.value = String(pct);
+  if (window.VHOdometer) window.VHOdometer.set(explodeVal, `${pct}%`);
+  else explodeVal.textContent = `${pct}%`;
+  targetExplode = pct / 100;
+}
+document.getElementById('explode-collapse-btn').addEventListener('click', () => setExplodePreset(0));
+document.getElementById('explode-full-btn').addEventListener('click', () => setExplodePreset(85));
 wireBtn.addEventListener('click', () => {
   wireframe = !wireframe;
   activeMats.forEach((m) => { m.wireframe = wireframe; });
