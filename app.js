@@ -166,7 +166,7 @@ const CASE_STUDIES = {
     ],
     tradeoffs: [
       'Selected a lightweight BETAFPV LAVA 1S LiPo pouch seated directly inside the center chassis bay to sustain high brushed-motor discharge under the 100g target.',
-      'Integrated the kit-supplied 5V boost converter, MPU-9250 IMU, and 4x IRLB8721 low-side MOSFET stages on a hand-etched custom KiCad PCB.',
+      'Integrated the kit-supplied 5V boost converter, MPU-9250 IMU, and 4x IRLB8721 low-side MOSFET driver perfboards (with gate resistor, flyback diode, and decoupling cap) on a hand-etched custom KiCad PCB.',
       'Manually trimmed non-structural plastic from the printed SolidWorks chassis post-test-flight to recover 11g of thrust margin while locking 3D-printed prop guards between the motor cup lockers.'
     ],
     githubGallery: 'https://api.github.com/repos/vhmedofficial/sky-racer-drone/contents/images',
@@ -864,7 +864,7 @@ const WB_MODELS = {
     repoLink: 'https://github.com/vhmedofficial/sky-racer-drone',
     parts: {
       p1: { num: '01', label: 'Airframe', kicker: 'SKY-RACER 01 • AIRFRAME', title: '3D-Printed Gray Chassis (STL) + Guards', desc: 'Custom SolidWorks PET-G X-frame printed on Bambu Lab and hand-trimmed post-print to shave 11g off total mass, paired with 4 snap-on blue 3-spoke prop guards locked between the motor cup tabs.', specs: [['Trimmed Mass', '109g → 98g (-10.1%)'], ['CAD File', 'drone-chassis.STL'], ['Award', 'Top Token Award (UTM)']] },
-      p2: { num: '02', label: 'Flight PCB', kicker: 'SKY-RACER 02 • AVIONICS', title: 'Etched PCB + XIAO ESP32-S3 + MPU-9250', desc: 'Hand-etched FR-4 PCB hosting header-mounted Seeed XIAO ESP32-S3 with 2.4G A-02 external antenna, MPU-9250 IMU, 5V boost module, and 4x arm-root IRLB8721 MOSFET stages.', specs: [['Flight / IMU', 'XIAO ESP32-S3 + MPU-9250'], ['RF Link', '2.4G A-02 External FPC'], ['Drive Stage', '4x TO-220 IRLB8721 FETs']] },
+      p2: { num: '02', label: 'Flight PCB', kicker: 'SKY-RACER 02 • AVIONICS', title: 'Etched PCB + XIAO ESP32-S3 + MPU-9250', desc: 'Hand-etched FR-4 PCB hosting header-mounted Seeed XIAO ESP32-S3 with 2.4G A-02 external antenna, MPU-9250 IMU, 5V boost module, and 4x arm-root IRLB8721 MOSFET driver boards (gate resistor, flyback diode, ceramic cap).', specs: [['Flight / IMU', 'XIAO ESP32-S3 + MPU-9250'], ['RF Link', '2.4G A-02 External FPC'], ['Drive Stage', '4x IRLB8721 Driver Boards']] },
       p3: { num: '03', label: '1S LiPo', kicker: 'SKY-RACER 03 • POWER', title: 'BETAFPV LAVA 1S (3.7V) LiPo Pouch', desc: 'Center-cavity high-discharge 1S LiPo stick slotted straight through the chassis bay and secured via nylon zip-tie, feeding both brushed motors and the 5V step-up logic rail.', specs: [['Pack', 'BETAFPV LAVA 1S LiPo'], ['Nominal / Max', '3.7V / 4.2V High-C'], ['Mount', 'Internal Center Bay']] },
       p4: { num: '04', label: 'Propulsion', kicker: 'SKY-RACER 04 • PROPULSION', title: '4x Coreless Motors, Black Props & Guards', desc: 'High-RPM brushed coreless motors seated in cylindrical arm cups with tapered black 2-blade micro propellers and bright blue 3-spoke protective shrouds.', specs: [['Control Loop', 'Betaflight PID'], ['Drive', 'Low-Side MOSFET PWM'], ['Protection', '4x Locked 3-Spoke Guards']] }
     }
@@ -1085,6 +1085,42 @@ async function bootWorkbench() {
     ctx.fillText('MPU-9250', 44, 186);
   });
 
+  // Green perfboard texture with silver through-hole pad grid for the 4 motor driver boards
+  const perfboardTex = makeCanvasTex(256, 160, (ctx, cw, ch) => {
+    ctx.fillStyle = '#198241';
+    ctx.fillRect(0, 0, cw, ch);
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(4, 4, cw - 8, ch - 8);
+    for (let x = 22; x <= cw - 20; x += 28) {
+      for (let y = 24; y <= ch - 20; y += 28) {
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath();
+        ctx.arc(x, y, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0f291a';
+        ctx.beginPath();
+        ctx.arc(x, y, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  });
+
+  // IRLB8721 TO-220 laser-etched package face texture
+  const mosfetTopTex = makeCanvasTex(192, 192, (ctx, cw, ch) => {
+    ctx.fillStyle = '#181b21';
+    ctx.fillRect(0, 0, cw, ch);
+    ctx.fillStyle = '#252a34';
+    ctx.fillRect(0, 0, cw, 38);
+    ctx.fillStyle = '#9ca3af';
+    ctx.font = '700 28px monospace';
+    ctx.fillText('IRLB8721', 26, 98);
+    ctx.font = '700 22px monospace';
+    ctx.fillText('IOR X507A', 30, 134);
+    ctx.font = '600 18px monospace';
+    ctx.fillText('09P0', 68, 164);
+  });
+
   const makePropeller = (radius, bladeMat, hubMat, cw = true) => {
     const g = new THREE.Group();
     const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.078, 0.085, 16), hubMat);
@@ -1157,20 +1193,120 @@ async function bootWorkbench() {
   dFrame.add(dArmWires);
 
   const etchedPcbMat = makeMat({ color: 0x968b38, metalness: 0.22, roughness: 0.44 });
+  const perfGreenMat = makeMat({ map: perfboardTex, metalness: 0.18, roughness: 0.42 });
+  const perfSideMat = makeMat({ color: 0x157338, metalness: 0.15, roughness: 0.5 });
+  const mosfetFaceMat = makeMat({ map: mosfetTopTex, metalness: 0.22, roughness: 0.42 });
   const darkIcMat = makeMat({ color: 0x161920, metalness: 0.28, roughness: 0.45 });
   const rfShieldMat = makeMat({ color: 0xd1d8e0, metalness: 0.85, roughness: 0.22 });
   const blueImuMat = makeMat({ map: imuTex, metalness: 0.18, roughness: 0.4 });
   const antFrontMat = makeMat({ map: antennaTex, metalness: 0.1, roughness: 0.5 });
   const antBackMat = makeMat({ color: 0xd6bc82, metalness: 0.05, roughness: 0.72 });
   const redWireMat = makeMat({ color: 0xef4444, roughness: 0.42 });
-  const orangeShrinkMat = makeMat({ color: 0xf97316, roughness: 0.48 });
   const blackWireMat = makeMat({ color: 0x181c23, roughness: 0.5 });
   const blueWireMat = makeMat({ color: 0x2563eb, roughness: 0.45 });
+  const resBlueMat = makeMat({ color: 0x2299dd, metalness: 0.15, roughness: 0.35 });
+  const resBandRedMat = makeMat({ color: 0x991b1b, roughness: 0.5 });
+  const capYellowMat = makeMat({ color: 0xeab308, metalness: 0.12, roughness: 0.28 });
   const zipTieMat = makeMat({ color: 0xe7e5d8, roughness: 0.55 });
   const brassMat = makeMat({ color: 0xc29b48, metalness: 0.78, roughness: 0.28 });
   const guardBlueMat = makeMat({ color: 0x0ea5e9, metalness: 0.12, roughness: 0.36 });
   const propBlackMat = makeMat({ color: 0x171b22, metalness: 0.22, roughness: 0.38 });
   const motCanMat = makeMat({ color: 0xb9c2cd, metalness: 0.78, roughness: 0.24 });
+
+  // Reusable TO-220 metal tab geometry with mounting hole
+  const tabShape = new THREE.Shape();
+  const tabW = 0.124, tabL = 0.072;
+  tabShape.moveTo(0, -tabW * 0.5);
+  tabShape.lineTo(tabL, -tabW * 0.5);
+  tabShape.lineTo(tabL, tabW * 0.5);
+  tabShape.lineTo(0, tabW * 0.5);
+  tabShape.closePath();
+  const tabHole = new THREE.Path();
+  tabHole.absarc(tabL * 0.52, 0, 0.022, 0, Math.PI * 2, true);
+  tabShape.holes.push(tabHole);
+  const tabGeo = new THREE.ExtrudeGeometry(tabShape, { depth: 0.015, bevelEnabled: false });
+  tabGeo.rotateX(-Math.PI / 2);
+
+  /* Custom motor driver perfboard: green perfboard + IRLB8721 TO-220 (holed tab)
+     + blue metal-film resistor + black silver-banded diode + yellow ceramic cap */
+  const makeMotorDriverBoard = () => {
+    const g = new THREE.Group();
+
+    // 1. Green perfboard carrier
+    const board = new THREE.Mesh(
+      new THREE.BoxGeometry(0.26, 0.020, 0.148),
+      [perfSideMat, perfSideMat, perfGreenMat, perfGreenMat, perfSideMat, perfSideMat]
+    );
+    board.position.y = 0.010;
+    g.add(board);
+
+    // 2. IRLB8721 TO-220 MOSFET (body + holed silver heatsink tab pointing outward along +X)
+    const fetBody = new THREE.Mesh(
+      new THREE.BoxGeometry(0.102, 0.044, 0.124),
+      [darkIcMat, darkIcMat, mosfetFaceMat, darkIcMat, darkIcMat, darkIcMat]
+    );
+    fetBody.position.set(0.036, 0.042, 0);
+    g.add(fetBody);
+
+    const fetTab = new THREE.Mesh(tabGeo, rfShieldMat);
+    fetTab.position.set(0.087, 0.022, 0);
+    g.add(fetTab);
+
+    // 3. Blue 1/4W metal-film resistor with bands & bent axial silver leads
+    const resX = -0.038;
+    const resBody = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.064, 12), resBlueMat);
+    resBody.rotation.x = Math.PI / 2;
+    resBody.position.set(resX, 0.036, 0);
+    const resCap1 = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.014, 12), resBlueMat);
+    resCap1.rotation.x = Math.PI / 2;
+    resCap1.position.set(resX, 0.036, -0.028);
+    const resCap2 = resCap1.clone();
+    resCap2.position.z = 0.028;
+    const resBand1 = new THREE.Mesh(new THREE.CylinderGeometry(0.0148, 0.0148, 0.007, 12), resBandRedMat);
+    resBand1.rotation.x = Math.PI / 2;
+    resBand1.position.set(resX, 0.036, -0.014);
+    const resBand2 = new THREE.Mesh(new THREE.CylinderGeometry(0.0148, 0.0148, 0.007, 12), darkIcMat);
+    resBand2.rotation.x = Math.PI / 2;
+    resBand2.position.set(resX, 0.036, 0.0);
+    const resBand3 = resBand1.clone();
+    resBand3.position.z = 0.014;
+    const resLeads = makeTube([
+      new THREE.Vector3(resX, 0.018, -0.052),
+      new THREE.Vector3(resX, 0.036, -0.048),
+      new THREE.Vector3(resX, 0.036, 0.048),
+      new THREE.Vector3(resX, 0.018, 0.052)
+    ], 0.0036, rfShieldMat);
+    g.add(resBody, resCap1, resCap2, resBand1, resBand2, resBand3, resLeads);
+
+    // 4. Black axial flyback diode with silver cathode band
+    const dioX = -0.078;
+    const dioBody = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.058, 12), darkIcMat);
+    dioBody.rotation.x = Math.PI / 2;
+    dioBody.position.set(dioX, 0.034, 0);
+    const dioBand = new THREE.Mesh(new THREE.CylinderGeometry(0.0136, 0.0136, 0.011, 12), rfShieldMat);
+    dioBand.rotation.x = Math.PI / 2;
+    dioBand.position.set(dioX, 0.034, -0.018);
+    const dioLeads = makeTube([
+      new THREE.Vector3(dioX, 0.018, -0.048),
+      new THREE.Vector3(dioX, 0.034, -0.044),
+      new THREE.Vector3(dioX, 0.034, 0.044),
+      new THREE.Vector3(dioX, 0.018, 0.048)
+    ], 0.0036, rfShieldMat);
+    g.add(dioBody, dioBand, dioLeads);
+
+    // 5. Yellow ceramic disc capacitor
+    const capX = -0.112;
+    const capBlob = new THREE.Mesh(new THREE.SphereGeometry(0.025, 14, 10), capYellowMat);
+    capBlob.scale.set(0.76, 0.62, 1.15);
+    capBlob.position.set(capX, 0.036, 0);
+    const capLeg1 = new THREE.Mesh(new THREE.CylinderGeometry(0.0032, 0.0032, 0.022, 6), rfShieldMat);
+    capLeg1.position.set(capX, 0.022, -0.018);
+    const capLeg2 = capLeg1.clone();
+    capLeg2.position.z = 0.018;
+    g.add(capBlob, capLeg1, capLeg2);
+
+    return g;
+  };
 
   // Central Flight PCB Assembly (Hand-etched FR-4 + XIAO ESP32-S3 + 2.4G Antenna + MPU-9250 + 5V Boost)
   const dPcb = new THREE.Group();
@@ -1206,25 +1342,7 @@ async function bootWorkbench() {
   boostGroup.add(inductor);
   dPcb.add(boostGroup);
 
-  const orangeSleeve = makeTube([
-    new THREE.Vector3(-0.23, 0.21, 0.02),
-    new THREE.Vector3(0.0, 0.255, 0.01),
-    new THREE.Vector3(0.21, 0.21, 0.03)
-  ], 0.034, orangeShrinkMat);
-  const redLoop1 = makeTube([
-    new THREE.Vector3(-0.33, 0.07, -0.25),
-    new THREE.Vector3(-0.27, 0.20, -0.06),
-    new THREE.Vector3(0.23, 0.20, -0.08),
-    new THREE.Vector3(0.34, 0.07, -0.25)
-  ], 0.013, redWireMat);
-  const redLoop2 = makeTube([
-    new THREE.Vector3(-0.33, 0.07, 0.25),
-    new THREE.Vector3(-0.19, 0.21, 0.08),
-    new THREE.Vector3(0.21, 0.19, 0.12),
-    new THREE.Vector3(0.33, 0.07, 0.25)
-  ], 0.013, redWireMat);
-  dPcb.add(orangeSleeve, redLoop1, redLoop2);
-
+  // Seeed Studio 2.4G A-02 external FPC antenna on curved coax pigtail
   const coaxCable = makeTube([
     new THREE.Vector3(-0.08, 0.16, 0.08),
     new THREE.Vector3(-0.02, 0.33, 0.15),
@@ -1242,7 +1360,7 @@ async function bootWorkbench() {
   dPcb.position.y = dPcb.userData.baseY;
   droneRoot.add(dPcb);
 
-  // 4x Arm-Root TO-220 IRLB8721 MOSFET drivers (aligned flush on STL arm roots)
+  // 4x Arm-Root IRLB8721 Motor Driver Boards (green perfboard + MOSFET + resistor + diode + cap)
   const dMosfets = new THREE.Group();
   dMosfets.userData = { baseY: 0.12 };
   droneRoot.add(dMosfets);
@@ -1427,26 +1545,13 @@ async function bootWorkbench() {
         dGuards.add(guard);
         guardPods.push(guard);
 
-        // 2. TO-220 MOSFET driver board seated flush along each arm root
+        // 2. Custom IRLB8721 motor driver perfboard mounted flush along each arm root
         const armAngle = Math.atan2(cup.cz, cup.cx);
-        const fetPivot = new THREE.Group();
         const localArmTop = Number.isFinite(armRootTopY[qi]) ? armRootTopY[qi] : avgArmY;
-        fetPivot.position.set(cup.cx * 0.42, localArmTop - avgArmY + 0.025, cup.cz * 0.42);
+        const fetPivot = new THREE.Group();
+        fetPivot.position.set(cup.cx * 0.47, localArmTop - avgArmY + 0.004, cup.cz * 0.47);
         fetPivot.rotation.y = -armAngle;
-
-        const fetUnit = new THREE.Group();
-        // Mini etched driver carrier pad + TO-220 MOSFET + metal tab + blue wire sleeve
-        const fetPad = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.022, 0.14), etchedPcbMat);
-        const fetBody = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.115, 0.13), darkIcMat);
-        fetBody.position.set(0.01, 0.068, 0);
-        const fetTab = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.075, 0.13), rfShieldMat);
-        fetTab.position.set(-0.02, 0.145, 0);
-        const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.18, 8), blueWireMat);
-        sleeve.rotation.z = Math.PI / 2;
-        sleeve.position.set(0.06, 0.045, 0.045);
-        fetUnit.add(fetPad, fetBody, fetTab, sleeve);
-        fetUnit.rotation.z = -0.22; // Gentle lean outward along arm channel
-        fetPivot.add(fetUnit);
+        fetPivot.add(makeMotorDriverBoard());
         dMosfets.add(fetPivot);
 
         // Under-arm red & blue motor wires routed inside arm channel
