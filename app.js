@@ -1556,7 +1556,7 @@ async function bootWorkbench() {
         const armAngle = Math.atan2(cup.cz, cup.cx);
         const localArmTop = Number.isFinite(armRootTopY[qi]) ? armRootTopY[qi] : avgArmY;
         const fetPivot = new THREE.Group();
-        fetPivot.position.set(cup.cx * 0.58, localArmTop - avgArmY + 0.004, cup.cz * 0.58);
+       fetPivot.position.set(cup.cx * 0.40, localArmTop - avgArmY + 0.002, cup.cz * 0.40);
         fetPivot.rotation.y = -armAngle;
         fetPivot.add(makeMotorDriverBoard());
         dMosfets.add(fetPivot);
