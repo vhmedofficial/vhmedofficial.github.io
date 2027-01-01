@@ -882,3 +882,610 @@ LIMIT :limit;
   }
   requestAnimationFrame(drawFft);
 })();
+
+
+/* ============================================================
+   DIGITAL LOGIC & CPLD COUNTER LAB (TIMING ANALYZER + VERILOG)
+   ============================================================ */
+(() => {
+  function initDigitalLogicLab() {
+    if (document.getElementById('digital-logic-lab')) return;
+
+    const anchorSec =
+      document.getElementById('scope-canvas')?.closest('section') ||
+      document.getElementById('workbench') ||
+      document.querySelector('main');
+    if (!anchorSec) return;
+
+    if (!document.getElementById('vh-logic-lab-css')) {
+      const style = document.createElement('style');
+      style.id = 'vh-logic-lab-css';
+      style.textContent = `
+        #digital-logic-lab {
+          max-width: 1120px;
+          margin: 56px auto;
+          padding: 0 20px;
+        }
+        .dl-card {
+          background: rgba(11, 15, 20, 0.86);
+          border: 1px solid rgba(56, 189, 248, 0.22);
+          border-radius: 16px;
+          padding: 22px;
+          box-shadow: 0 18px 42px rgba(0, 0, 0, 0.35);
+          font-family: inherit;
+        }
+        .dl-head {
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: space-between;
+          align-items: flex-start;
+          gap: 14px;
+          margin-bottom: 16px;
+        }
+        .dl-kicker {
+          font: 600 11px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+          letter-spacing: 0.12em;
+          text-transform: uppercase;
+          color: #38bdf8;
+          margin-bottom: 6px;
+        }
+        .dl-title {
+          margin: 0;
+          font-size: 1.35rem;
+          color: #f8fafc;
+        }
+        .dl-sub {
+          margin: 4px 0 0;
+          font-size: 0.9rem;
+          color: #94a3b8;
+        }
+        .dl-head-actions {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+          align-items: center;
+        }
+        .dl-btn {
+          background: rgba(15, 23, 42, 0.9);
+          color: #e2e8f0;
+          border: 1px solid rgba(148, 163, 184, 0.28);
+          border-radius: 8px;
+          padding: 7px 12px;
+          font: 600 12px/1 ui-monospace, monospace;
+          cursor: pointer;
+          transition: border-color 0.16s, background 0.16s, color 0.16s;
+        }
+        .dl-btn:hover {
+          border-color: #38bdf8;
+          color: #ffffff;
+        }
+        .dl-btn.active {
+          background: rgba(56, 189, 248, 0.16);
+          border-color: #38bdf8;
+          color: #38bdf8;
+        }
+        .dl-btn.accent {
+          background: rgba(52, 211, 153, 0.14);
+          border-color: rgba(52, 211, 153, 0.55);
+          color: #34d399;
+        }
+        .dl-btn.accent:hover {
+          background: rgba(52, 211, 153, 0.24);
+        }
+        .dl-controls {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 10px;
+          align-items: center;
+          justify-content: space-between;
+          padding: 12px 14px;
+          background: rgba(15, 23, 42, 0.65);
+          border: 1px solid rgba(148, 163, 184, 0.14);
+          border-radius: 12px;
+          margin-bottom: 14px;
+        }
+        .dl-group {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+          align-items: center;
+        }
+        .dl-label {
+          font: 600 11px/1 ui-monospace, monospace;
+          color: #94a3b8;
+          margin-right: 4px;
+          text-transform: uppercase;
+        }
+        .dl-grid {
+          display: grid;
+          grid-template-columns: minmax(0, 1.55fr) minmax(260px, 0.95fr);
+          gap: 16px;
+        }
+        @media (max-width: 860px) {
+          .dl-grid { grid-template-columns: 1fr; }
+        }
+        .dl-scope-wrap {
+          background: #04100a;
+          border: 1px solid #184b36;
+          border-radius: 12px;
+          padding: 12px;
+        }
+        .dl-scope-meta {
+          display: flex;
+          justify-content: space-between;
+          gap: 8px;
+          font: 600 11px/1.2 ui-monospace, monospace;
+          color: #34d399;
+          margin-bottom: 8px;
+          flex-wrap: wrap;
+        }
+        #dl-wave-canvas {
+          width: 100%;
+          height: 230px;
+          display: block;
+          cursor: crosshair;
+          border-radius: 6px;
+        }
+        .dl-scrub-row {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          margin-top: 10px;
+          font: 600 12px/1 ui-monospace, monospace;
+          color: #cbd5e1;
+        }
+        .dl-scrub-row input[type="range"] {
+          flex: 1;
+          accent-color: #38bdf8;
+        }
+        .dl-side {
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+        }
+        .dl-panel {
+          background: rgba(15, 23, 42, 0.72);
+          border: 1px solid rgba(148, 163, 184, 0.16);
+          border-radius: 12px;
+          padding: 14px;
+        }
+        .dl-leds {
+          display: flex;
+          gap: 8px;
+          justify-content: space-between;
+          margin-top: 10px;
+        }
+        .dl-bit {
+          flex: 1;
+          text-align: center;
+          padding: 10px 4px;
+          border-radius: 10px;
+          background: #0b1220;
+          border: 1px solid rgba(148, 163, 184, 0.2);
+          font-family: ui-monospace, monospace;
+        }
+        .dl-bit.high {
+          background: rgba(52, 211, 153, 0.15);
+          border-color: #34d399;
+          box-shadow: 0 0 14px rgba(52, 211, 153, 0.22);
+        }
+        .dl-bit-name {
+          font-size: 11px;
+          color: #94a3b8;
+          display: block;
+        }
+        .dl-bit-val {
+          font-size: 18px;
+          font-weight: 700;
+          color: #475569;
+          margin-top: 4px;
+          display: block;
+        }
+        .dl-bit.high .dl-bit-val {
+          color: #34d399;
+        }
+        .dl-readouts {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 8px;
+          margin-top: 12px;
+          font-family: ui-monospace, monospace;
+        }
+        .dl-stat {
+          background: #09101a;
+          border: 1px solid rgba(56, 189, 248, 0.18);
+          border-radius: 8px;
+          padding: 8px;
+          text-align: center;
+        }
+        .dl-stat span {
+          display: block;
+          font-size: 10px;
+          color: #94a3b8;
+        }
+        .dl-stat strong {
+          display: block;
+          font-size: 14px;
+          color: #38bdf8;
+          margin-top: 3px;
+        }
+        .dl-verilog {
+          margin: 8px 0 0;
+          padding: 10px;
+          background: #050a10;
+          border: 1px solid rgba(148, 163, 184, 0.16);
+          border-radius: 8px;
+          font: 11.5px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+          color: #cbd5e1;
+          overflow-x: auto;
+          white-space: pre;
+        }
+      `;
+      document.head.appendChild(style);
+    }
+
+    const sec = document.createElement('section');
+    sec.id = 'digital-logic-lab';
+    sec.setAttribute('aria-label', 'Digital Logic & CPLD Counter Lab');
+    sec.innerHTML = `
+      <div class="dl-card">
+        <div class="dl-head">
+          <div>
+            <div class="dl-kicker">CPLD / DIGITAL LOGIC LAB • QUARTUS II WORKFLOW</div>
+            <h2 class="dl-title">Synchronous Bit-Counter & Logic Analyzer</h2>
+            <p class="dl-sub">Step clock edges, scrub all 16 cycles, compare Binary / BCD / Gray / Johnson encodings, and export a ready-to-run Verilog prompt.</p>
+          </div>
+          <div class="dl-head-actions">
+            <button type="button" class="dl-btn accent" id="dl-step-btn">Step CLK ↑</button>
+            <button type="button" class="dl-btn" id="dl-run-btn">Auto Run: Off</button>
+            <button type="button" class="dl-btn" id="dl-reset-btn">CLR</button>
+            <button type="button" class="dl-btn" id="dl-copy-prompt-btn">Copy Prompt</button>
+          </div>
+        </div>
+
+        <div class="dl-controls">
+          <div class="dl-group" role="group" aria-label="Counter mode">
+            <span class="dl-label">Mode:</span>
+            <button type="button" class="dl-btn active" data-dl-mode="binary">Binary</button>
+            <button type="button" class="dl-btn" data-dl-mode="bcd">BCD Mod-10</button>
+            <button type="button" class="dl-btn" data-dl-mode="gray">Gray Code</button>
+            <button type="button" class="dl-btn" data-dl-mode="johnson">Johnson</button>
+          </div>
+          <div class="dl-group" role="group" aria-label="Bit width">
+            <span class="dl-label">Width:</span>
+            <button type="button" class="dl-btn" data-dl-bits="3">3-bit</button>
+            <button type="button" class="dl-btn active" data-dl-bits="4">4-bit</button>
+            <button type="button" class="dl-btn" data-dl-bits="6">6-bit</button>
+          </div>
+        </div>
+
+        <div class="dl-grid">
+          <div class="dl-scope-wrap">
+            <div class="dl-scope-meta">
+              <span id="dl-wave-title">LOGIC ANALYZER • 4-BIT BINARY</span>
+              <span id="dl-wave-cycle">CYCLE 00 / 15</span>
+            </div>
+            <canvas id="dl-wave-canvas"></canvas>
+            <div class="dl-scrub-row">
+              <span>CLK Cycle</span>
+              <input type="range" id="dl-cycle-slider" min="0" max="15" value="0" />
+              <span id="dl-cycle-val">0</span>
+            </div>
+          </div>
+
+          <div class="dl-side">
+            <div class="dl-panel">
+              <div class="dl-label">Output Register (MSB → LSB)</div>
+              <div class="dl-leds" id="dl-leds"></div>
+              <div class="dl-readouts">
+                <div class="dl-stat"><span>DEC</span><strong id="dl-dec">0</strong></div>
+                <div class="dl-stat"><span>HEX</span><strong id="dl-hex">0x0</strong></div>
+                <div class="dl-stat"><span>BIN</span><strong id="dl-bin">0000</strong></div>
+              </div>
+            </div>
+
+            <div class="dl-panel">
+              <div class="dl-label">Synthesizable Verilog (CPLD / Quartus II)</div>
+              <pre class="dl-verilog" id="dl-verilog"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    anchorSec.insertAdjacentElement('afterend', sec);
+
+    const TOTAL_CYCLES = 16;
+    let mode = 'binary';
+    let bits = 4;
+    let cycle = 0;
+    let running = false;
+    let runTimer = null;
+
+    const canvas = sec.querySelector('#dl-wave-canvas');
+    const ctx = canvas.getContext('2d');
+    const slider = sec.querySelector('#dl-cycle-slider');
+    const cycleValEl = sec.querySelector('#dl-cycle-val');
+    const waveTitleEl = sec.querySelector('#dl-wave-title');
+    const waveCycleEl = sec.querySelector('#dl-wave-cycle');
+    const ledsEl = sec.querySelector('#dl-leds');
+    const decEl = sec.querySelector('#dl-dec');
+    const hexEl = sec.querySelector('#dl-hex');
+    const binEl = sec.querySelector('#dl-bin');
+    const verilogEl = sec.querySelector('#dl-verilog');
+    const runBtn = sec.querySelector('#dl-run-btn');
+    const copyPromptBtn = sec.querySelector('#dl-copy-prompt-btn');
+    const modeBtns = sec.querySelectorAll('[data-dl-mode]');
+    const bitBtns = sec.querySelectorAll('[data-dl-bits]');
+
+    function getStateValue(cyc, width, curMode) {
+      const mask = (1 << width) - 1;
+      if (curMode === 'binary') return cyc & mask;
+      if (curMode === 'bcd') return (cyc % 10) & mask;
+      if (curMode === 'gray') {
+        const b = cyc & mask;
+        return (b ^ (b >> 1)) & mask;
+      }
+      if (curMode === 'johnson') {
+        const period = width * 2;
+        const s = ((cyc % period) + period) % period;
+        if (s <= width) return ((1 << s) - 1) & mask;
+        return (mask << (s - width)) & mask;
+      }
+      return cyc & mask;
+    }
+
+    function getVerilogSnippet(curMode, width) {
+      const hi = width - 1;
+      if (curMode === 'binary') {
+        return `module counter_${width}b(input clk, rst, output reg [${hi}:0] q);
+  always @(posedge clk or posedge rst)
+    q <= rst ? ${width}'d0 : q + 1'b1;
+endmodule`;
+      }
+      if (curMode === 'bcd') {
+        return `module bcd_counter(input clk, rst, output reg [${hi}:0] q);
+  always @(posedge clk or posedge rst)
+    if (rst || q == ${width}'d9) q <= ${width}'d0;
+    else q <= q + 1'b1;
+endmodule`;
+      }
+      if (curMode === 'gray') {
+        return `module gray_counter_${width}b(input clk, rst, output [${hi}:0] g);
+  reg [${hi}:0] b;
+  always @(posedge clk or posedge rst)
+    b <= rst ? ${width}'d0 : b + 1'b1;
+  assign g = b ^ (b >> 1);
+endmodule`;
+      }
+      return `module johnson_${width}b(input clk, rst, output reg [${hi}:0] q);
+  always @(posedge clk or posedge rst)
+    q <= rst ? ${width}'d0 : {q[${hi - 1}:0], ~q[${hi}]};
+endmodule`;
+    }
+
+    function drawWaveforms() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cw = canvas.clientWidth || 560;
+      const ch = canvas.clientHeight || 230;
+      canvas.width = Math.round(cw * dpr);
+      canvas.height = Math.round(ch * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      ctx.fillStyle = '#04100a';
+      ctx.fillRect(0, 0, cw, ch);
+
+      const padL = 44;
+      const padR = 12;
+      const padT = 10;
+      const padB = 18;
+      const plotW = cw - padL - padR;
+      const plotH = ch - padT - padB;
+      const rows = bits + 1;
+      const rowH = plotH / rows;
+      const stepW = plotW / TOTAL_CYCLES;
+
+      // Vertical cycle grid + active cycle highlight
+      for (let c = 0; c <= TOTAL_CYCLES; c++) {
+        const x = padL + c * stepW;
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.11)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, padT);
+        ctx.lineTo(x, padT + plotH);
+        ctx.stroke();
+
+        if (c < TOTAL_CYCLES) {
+          ctx.fillStyle = c === cycle ? '#38bdf8' : '#64748b';
+          ctx.font = '600 10px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(String(c), x + stepW * 0.5, ch - 4);
+        }
+      }
+
+      const activeX = padL + cycle * stepW;
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.13)';
+      ctx.fillRect(activeX, padT, stepW, plotH);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(activeX, padT);
+      ctx.lineTo(activeX, padT + plotH);
+      ctx.stroke();
+
+      // Row 0: CLK
+      const drawRowLabel = (label, rIdx, color) => {
+        ctx.fillStyle = color;
+        ctx.font = '700 11px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(label, padL - 8, padT + rIdx * rowH + rowH * 0.62);
+      };
+
+      drawRowLabel('CLK', 0, '#f59e0b');
+      const clkHigh = padT + rowH * 0.22;
+      const clkLow = padT + rowH * 0.78;
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      for (let c = 0; c < TOTAL_CYCLES; c++) {
+        const x0 = padL + c * stepW;
+        const xm = x0 + stepW * 0.5;
+        const x1 = x0 + stepW;
+        if (c === 0) ctx.moveTo(x0, clkLow);
+        ctx.lineTo(x0, clkHigh);
+        ctx.lineTo(xm, clkHigh);
+        ctx.lineTo(xm, clkLow);
+        ctx.lineTo(x1, clkLow);
+      }
+      ctx.stroke();
+
+      // Rows 1..bits: Q0 (top) to Q(bits-1)
+      for (let b = 0; b < bits; b++) {
+        const rIdx = b + 1;
+        const color = b % 2 === 0 ? '#34d399' : '#38bdf8';
+        drawRowLabel(`Q${b}`, rIdx, color);
+        const yHigh = padT + rIdx * rowH + rowH * 0.22;
+        const yLow = padT + rIdx * rowH + rowH * 0.78;
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        let prevY = null;
+        for (let c = 0; c < TOTAL_CYCLES; c++) {
+          const val = getStateValue(c, bits, mode);
+          const bitOn = (val >> b) & 1;
+          const y = bitOn ? yHigh : yLow;
+          const x0 = padL + c * stepW;
+          const x1 = x0 + stepW;
+          if (c === 0) {
+            ctx.moveTo(x0, y);
+          } else if (prevY !== y) {
+            ctx.lineTo(x0, prevY);
+            ctx.lineTo(x0, y);
+          }
+          ctx.lineTo(x1, y);
+          prevY = y;
+        }
+        ctx.stroke();
+      }
+    }
+
+    function renderAll() {
+      const val = getStateValue(cycle, bits, mode);
+      const binStr = val.toString(2).padStart(bits, '0');
+      const hexPad = Math.ceil(bits / 4);
+
+      slider.value = String(cycle);
+      cycleValEl.textContent = String(cycle);
+      waveCycleEl.textContent = `CYCLE ${String(cycle).padStart(2, '0')} / ${TOTAL_CYCLES - 1}`;
+      waveTitleEl.textContent = `LOGIC ANALYZER • ${bits}-BIT ${mode.toUpperCase()}`;
+
+      decEl.textContent = String(val);
+      hexEl.textContent = '0x' + val.toString(16).toUpperCase().padStart(hexPad, '0');
+      binEl.textContent = binStr;
+
+      ledsEl.innerHTML = '';
+      for (let b = bits - 1; b >= 0; b--) {
+        const isHigh = Boolean((val >> b) & 1);
+        const cell = document.createElement('div');
+        cell.className = 'dl-bit' + (isHigh ? ' high' : '');
+        cell.innerHTML = `<span class="dl-bit-name">Q${b}</span><span class="dl-bit-val">${isHigh ? 1 : 0}</span>`;
+        ledsEl.appendChild(cell);
+      }
+
+      verilogEl.textContent = getVerilogSnippet(mode, bits);
+      drawWaveforms();
+    }
+
+    function setRunning(on) {
+      running = on;
+      clearInterval(runTimer);
+      runBtn.textContent = running ? 'Auto Run: On' : 'Auto Run: Off';
+      runBtn.classList.toggle('active', running);
+      if (running) {
+        runTimer = setInterval(() => {
+          cycle = (cycle + 1) % TOTAL_CYCLES;
+          renderAll();
+        }, 550);
+      }
+    }
+
+    sec.querySelector('#dl-step-btn').addEventListener('click', () => {
+      cycle = (cycle + 1) % TOTAL_CYCLES;
+      renderAll();
+    });
+    runBtn.addEventListener('click', () => setRunning(!running));
+    sec.querySelector('#dl-reset-btn').addEventListener('click', () => {
+      setRunning(false);
+      cycle = 0;
+      renderAll();
+    });
+    slider.addEventListener('input', () => {
+      cycle = parseInt(slider.value, 10) || 0;
+      renderAll();
+    });
+
+    canvas.addEventListener('click', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const padL = 44;
+      const plotW = (rect.width || 560) - padL - 12;
+      const rel = (e.clientX - rect.left - padL) / plotW;
+      if (rel >= 0 && rel <= 1) {
+        cycle = Math.min(TOTAL_CYCLES - 1, Math.max(0, Math.floor(rel * TOTAL_CYCLES)));
+        renderAll();
+      }
+    });
+
+    modeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        mode = btn.getAttribute('data-dl-mode');
+        if (mode === 'bcd' && bits < 4) {
+          bits = 4;
+          bitBtns.forEach((b) => b.classList.toggle('active', Number(b.getAttribute('data-dl-bits')) === 4));
+        }
+        modeBtns.forEach((b) => b.classList.toggle('active', b === btn));
+        renderAll();
+      });
+    });
+
+    bitBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextBits = Number(btn.getAttribute('data-dl-bits'));
+        if (mode === 'bcd' && nextBits < 4) {
+          mode = 'binary';
+          modeBtns.forEach((b) => b.classList.toggle('active', b.getAttribute('data-dl-mode') === 'binary'));
+        }
+        bits = nextBits;
+        bitBtns.forEach((b) => b.classList.toggle('active', b === btn));
+        renderAll();
+      });
+    });
+
+    copyPromptBtn.addEventListener('click', async () => {
+      const promptText =
+        `Design a synthesizable ${bits}-bit synchronous ${mode.toUpperCase()} counter in Verilog for Intel Quartus II / CPLD targeting an active-high async reset. Include a self-checking testbench covering all ${TOTAL_CYCLES} clock cycles, pin-assignment notes, and timing constraints (SDC).`;
+      try {
+        await navigator.clipboard.writeText(promptText);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = promptText;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      }
+      copyPromptBtn.textContent = 'Copied ✓';
+      if (typeof showToast === 'function') showToast(`Copied ${bits}-bit ${mode.toUpperCase()} CPLD prompt!`);
+      setTimeout(() => { copyPromptBtn.textContent = 'Copy Prompt'; }, 1600);
+    });
+
+    window.addEventListener('resize', drawWaveforms);
+    renderAll();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initDigitalLogicLab);
+  } else {
+    initDigitalLogicLab();
+  }
+})();
