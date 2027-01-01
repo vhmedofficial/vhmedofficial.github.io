@@ -1,7 +1,6 @@
 # Ahmed Montaser — Interactive Electrical & Robotics Engineering Portfolio
 
-**Live Site:** https://vhmedofficial.github.io 
-
+**Live Site:** [https://vhmedofficial.github.io](https://vhmedofficial.github.io)  
 **Terminal Card:** `npx vhmedofficial`
 
 A zero-build, vanilla HTML/CSS/JS engineering portfolio built as a working browser workbench rather than a static resume. It pairs real hardware CAD/PCB exports with interactive embedded systems, robotics, optics, and digital logic labs.
@@ -49,3 +48,16 @@ python -m http.server 8000
 
 # or Node.js
 npx serve .
+```
+
+Then open `http://localhost:8000` in your browser.
+
+---
+
+## Related Open-Source Tools
+
+* **[ee-workbench-calc](https://vhmedofficial.github.io/ee-workbench-calc/)** — IPC-2221 trace width, LM2596 buck, and LiPo runtime workbench calculator
+* **[sky-racer-drone](https://github.com/vhmedofficial/sky-racer-drone)** — Firmware, KiCad PCB, and build gallery for the ESP32-S3 micro-quadcopter
+* **[vhmedofficial-cli](https://github.com/vhmedofficial/vhmedofficial-cli)** — Interactive terminal business card (`npx vhmedofficial`)
+* **[oscilloscope-readme-action](https://github.com/vhmedofficial/oscilloscope-readme-action)** — Automated oscilloscope-style GitHub profile README generator
+* **[embedded-robotics-interview](https://github.com/vhmedofficial/embedded-robotics-interview)** — Embedded systems and robotics interview prep reference
