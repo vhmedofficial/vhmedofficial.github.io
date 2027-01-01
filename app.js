@@ -1240,16 +1240,23 @@ async function bootWorkbench() {
     board.position.y = 0.010;
     g.add(board);
 
-    // 2. IRLB8721 TO-220 MOSFET (body + holed silver heatsink tab pointing outward along +X)
+ // 2. Vertical IRLB8721 TO-220 MOSFET (standing upright with 3 pins + holed top tab)
     const fetBody = new THREE.Mesh(
-      new THREE.BoxGeometry(0.102, 0.044, 0.124),
-      [darkIcMat, darkIcMat, mosfetFaceMat, darkIcMat, darkIcMat, darkIcMat]
+      new THREE.BoxGeometry(0.044, 0.102, 0.124),
+      [mosfetFaceMat, mosfetFaceMat, darkIcMat, darkIcMat, darkIcMat, darkIcMat]
     );
-    fetBody.position.set(0.036, 0.042, 0);
+    fetBody.position.set(0.055, 0.089, 0);
     g.add(fetBody);
 
+    [-0.036, 0, 0.036].forEach((pz) => {
+      const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.028, 6), rfShieldMat);
+      pin.position.set(0.055, 0.028, pz);
+      g.add(pin);
+    });
+
     const fetTab = new THREE.Mesh(tabGeo, rfShieldMat);
-    fetTab.position.set(0.087, 0.022, 0);
+    fetTab.rotation.z = Math.PI / 2;
+    fetTab.position.set(0.077, 0.140, 0);
     g.add(fetTab);
 
     // 3. Blue 1/4W metal-film resistor with bands & bent axial silver leads
@@ -1369,11 +1376,11 @@ async function bootWorkbench() {
   const dBat = new THREE.Group();
   const lavaMat = makeMat({ map: lavaTopTex, metalness: 0.12, roughness: 0.38 });
   const batBlackMat = makeMat({ color: 0x161920, metalness: 0.18, roughness: 0.45 });
-  const batBody = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.13, 1.46), batBlackMat);
-  const batLabel = new THREE.Mesh(new THREE.PlaneGeometry(1.44, 0.30), lavaMat);
+  const batBody = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.12, 1.46), batBlackMat);
+  const batLabel = new THREE.Mesh(new THREE.PlaneGeometry(1.44, 0.24), lavaMat);
   batLabel.rotation.x = -Math.PI / 2;
   batLabel.rotation.z = -Math.PI / 2;
-  batLabel.position.y = 0.067;
+  batLabel.position.y = 0.062;
   const batPlug = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.09, 0.16), darkIcMat);
   batPlug.position.set(0.05, 0.01, 0.83);
   const batRedLead = makeTube([
@@ -1469,7 +1476,7 @@ async function bootWorkbench() {
           if (vx > hubMaxX) hubMaxX = vx;
           if (vz < hubMinZ) hubMinZ = vz;
           if (vz > hubMaxZ) hubMaxZ = vz;
-        } else if (r >= 0.45 && r <= 0.80) {
+       } else if (r >= 0.64 && r <= 0.88) {
           const qi = (vx >= 0 ? (vz >= 0 ? 0 : 3) : (vz >= 0 ? 1 : 2));
           if (vy > armRootTopY[qi]) armRootTopY[qi] = vy;
         } else if (r > 0.80) {
@@ -1549,7 +1556,7 @@ async function bootWorkbench() {
         const armAngle = Math.atan2(cup.cz, cup.cx);
         const localArmTop = Number.isFinite(armRootTopY[qi]) ? armRootTopY[qi] : avgArmY;
         const fetPivot = new THREE.Group();
-        fetPivot.position.set(cup.cx * 0.47, localArmTop - avgArmY + 0.004, cup.cz * 0.47);
+        fetPivot.position.set(cup.cx * 0.58, localArmTop - avgArmY + 0.004, cup.cz * 0.58);
         fetPivot.rotation.y = -armAngle;
         fetPivot.add(makeMotorDriverBoard());
         dMosfets.add(fetPivot);
@@ -1587,13 +1594,13 @@ async function bootWorkbench() {
 
       // 3. Seat BETAFPV LAVA battery directly inside the central chassis hole/cavity
       const hubHeight = Math.max(0.14, topRef - botRef);
-      const batScaleY = Math.min(1.0, (hubHeight * 0.78) / 0.13);
-      dBat.scale.set(1, batScaleY, 1);
-      const actualBatH = 0.13 * batScaleY;
+      const batScaleY = Math.min(1.0, (hubHeight * 0.68) / 0.12);
+   dBat.scale.set(1, batScaleY, 1);
+   const actualBatH = 0.12 * batScaleY;
 
-      dPcb.userData.baseY = topRef + 0.03;
-      dMosfets.userData.baseY = avgArmY;
-      dBat.userData.baseY = botRef + actualBatH * 0.5 + 0.015;
+   dPcb.userData.baseY = topRef + 0.03;
+   dMosfets.userData.baseY = avgArmY;
+   dBat.userData.baseY = botRef + actualBatH * 0.5 + 0.052;
 
       dPcb.position.y = dPcb.userData.baseY;
       dMosfets.position.y = dMosfets.userData.baseY;
